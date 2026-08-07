@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>设备设施 - 智慧微园区</title>
+  <style>
+    /* 与全站一致的浅色政务蓝主题 */
+    body {
+      padding: calc(56px + var(--safe-top)) 0 calc(24px + var(--safe-bottom));
+    }
+    .content { padding: 16px var(--edge-x); }
+
+    /* 顶部指标卡（Glassmorphism 磨砂玻璃：左深右浅渐变 + 半透明 + 毛玻璃质感） */
+    .overview-card {
+      position: relative; overflow: hidden;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      min-height: 88px;
+      display: flex; flex-direction: column; justify-content: center;
+      align-items: stretch;
+      text-align: left;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.55);
+      border: 1px solid rgba(255,255,255,0.5);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+    .overview-card .metric-main { position: relative; z-index: 2; }
+    .overview-card .metric-value {
+      font-size: 1.5rem; font-weight: 800; color: #2E3645; line-height: 1.15;
+    }
+    .overview-card .metric-value .unit {
+      font-size: 0.8125rem; font-weight: 600; color: rgba(58,66,82,0.75); margin-left: 4px;
+    }
+    .overview-card .metric-label {
+      font-size: 0.8125rem; color: rgba(58,66,82,0.78); margin-top: 5px;
+    }
+    .overview-card .metric-sub {
+      font-size: 0.6875rem; color: rgba(58,66,82,0.6); margin-top: 2px;
+    }
+    .overview-card.blue   { background: linear-gradient(90deg, rgba(74,140,255,0.50) 0%, rgba(140,184,255,0.34) 55%, rgba(214,233,255,0.15) 100%); color: #3E7BE0; }
+    .overview-card.orange { background: linear-gradient(90deg, rgba(255,154,69,0.50) 0%, rgba(255,201,138,0.34) 55%, rgba(255,228,204,0.15) 100%); color: #F0862E; }
+    .overview-card.green  { background: linear-gradient(90deg, rgba(41,196,140,0.50) 0%, rgba(126,214,170,0.34) 55%, rgba(214,245,229,0.15) 100%); color: #1BA672; }
+    .overview-card.cyan   { background: linear-gradient(90deg, rgba(19,194,194,0.50) 0%, rgba(99,214,214,0.34) 55%, rgba(214,245,245,0.15) 100%); color: #13A8A8; }
+    .overview-card.red    { background: linear-gradient(90deg, rgba(255,99,99,0.50) 0%, rgba(255,158,158,0.34) 55%, rgba(255,224,224,0.15) 100%); color: #E04848; }
+
+    /* 顶部指标卡标签（与 ioc-situation 运营面积/入驻企业卡一致：标签在上、数值在下，右下角图标） */
+    .metric-grid { gap: 12px; margin-bottom: 12px; }
+    .metric-grid .metric-item { padding: 16px 14px; min-height: 96px; }
+    .overview-card .metric-caption {
+      font-size: 0.75rem; color: rgba(58,66,82,0.7); margin-bottom: 4px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .overview-card .overview-icon {
+      position: absolute; right: 10px; bottom: 8px; z-index: 1;
+      width: 50px; height: 50px; pointer-events: none; opacity: 0.92;
+    }
+    .overview-card .overview-icon svg { width: 100%; height: 100%; display: block; }
+
+    /* 复用公共 .chart-header / .chart-legend；补充指标副文案 */
+    .metric-sub { font-size: 0.6875rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* 设备告警记录表格（浅色） */
+    .alarm-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+    .alarm-table thead th {
+      color: var(--text-muted);
+      font-weight: 500;
+      padding: 10px 8px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      background: #fafafa;
+      white-space: nowrap;
+      font-size: 0.75rem;
+    }
+    .alarm-table thead th:first-child { text-align: left; }
+    .alarm-table tbody td {
+      padding: 11px 8px;
+      border-bottom: 1px solid #F0F2F5;
+      color: var(--text);
+      white-space: nowrap;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .alarm-table tbody td:first-child { text-align: left; }
+    .alarm-table tbody tr:nth-child(even) { background: #fafbfc; }
+    .alarm-table tbody tr:active { background: #f5f9ff; }
+    .alarm-level {
+      display: inline-flex;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.6875rem;
+      font-weight: 500;
+    }
+    .level-high { background: var(--danger-bg); color: var(--danger); }
+    .level-mid { background: var(--warning-bg); color: var(--warning); }
+    .level-low { background: var(--success-bg); color: var(--success); }
+
+    /* 设备分类列表（浅色卡片） */
+    .device-type-list { display: flex; flex-direction: column; gap: 8px; }
+    .device-type-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: var(--shadow-sm);
+    }
+    .device-type-item:active { background: var(--primary-bg-light); }
+    .device-type-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      background: var(--primary-bg);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .device-type-icon svg { width: 18px; height: 18px; fill: none; stroke: var(--primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .device-type-name { flex: 1; color: var(--text); font-size: 0.875rem; font-weight: 500; }
+    .device-type-counts {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.6875rem;
+      color: var(--text-secondary);
+      border-left: 1px solid var(--border-light);
+      padding-left: 10px;
+    }
+    .device-type-counts .num {
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 2px;
+    }
+    .on-num { background: var(--primary-bg); color: var(--primary); }
+    .off-num { background: var(--danger-bg); color: var(--danger); }
+    .device-type-arrow {
+      width: 20px; height: 20px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .device-type-arrow svg { width: 12px; height: 12px; fill: currentColor; }
+
+    /* ===== 图表统一交互层 ===== */
+    .chart-tip { position: fixed; z-index: 9999; display: none; pointer-events: none; max-width: 240px; padding: 8px 10px; box-sizing: border-box; background: rgba(28,32,42,0.94); color: #fff; font-size: 12px; line-height: 1.55; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.22); }
+    .chart-tip .ct-name { font-weight: 600; margin-bottom: 3px; font-size: 12.5px; }
+    .chart-tip .ct-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .chart-tip .ct-row .ct-k { opacity: 0.8; display: inline-flex; align-items: center; gap: 5px; }
+    .chart-tip .ct-row .ct-v { font-weight: 600; }
+    .chart-tip .ct-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .series-grp { transition: opacity .15s; }
+    .legend-item { user-select: none; }
+    .legend-item.toggleable { cursor: pointer; }
+    .legend-item.off { opacity: 0.4; }
+    .legend-item.off .legend-dot { background: #bbb !important; }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="nav-title">设备设施</div>
+      <div class="nav-right"></div>
+    </div>
+
+
+    <div class="content">
+      <!-- 设备概览 -->
+      <div class="metric-grid">
+        <div class="metric-item overview-card blue">
+          <div class="metric-main">
+            <div class="metric-caption">设备总数</div>
+            <div class="metric-value">3,420<span class="unit">台</span></div>
+          </div>
+          <div class="overview-icon" aria-hidden="true">
+            <svg viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gradDevice" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#4A8CFF"/>
+                  <stop offset="100%" stop-color="#B8D4FF"/>
+                </linearGradient>
+              </defs>
+              <path fill="url(#gradDevice)" d="M393.216 34.133333h-273.066667c-47.104 0-85.333333 38.229333-85.333333 85.333334v785.066666c0 47.104 38.229333 85.333333 85.333333 85.333334h273.066667c47.104 0 85.333333-38.229333 85.333333-85.333334V119.466667c0-47.104-38.229333-85.333333-85.333333-85.333334z m-105.813333 680.618667c-0.512 2.218667-1.024 4.266667-1.877334 6.314667s-2.048 4.096-3.242666 5.973333c-1.194667 1.877333-2.730667 3.584-4.266667 5.12-3.242667 3.242667-6.826667 5.802667-11.093333 7.509333a34.645333 34.645333 0 0 1-26.112 0c-4.096-1.706667-7.850667-4.266667-11.093334-7.509333-1.536-1.536-2.901333-3.242667-4.266666-5.12-1.194667-1.877333-2.218667-3.925333-3.072-5.973333s-1.536-4.096-1.877334-6.314667a34.491733 34.491733 0 0 1 9.216-30.890667c1.536-1.536 3.413333-2.901333 5.290667-4.266666 1.877333-1.194667 3.754667-2.218667 5.802667-3.072s4.266667-1.536 6.485333-1.877334c11.093333-2.389333 22.869333 1.365333 30.72 9.216 6.314667 6.314667 10.069333 15.189333 10.069333 24.234667 0 2.218667-0.170667 4.437333-0.682666 6.656z m55.978666-111.104H170.154667c-18.773333 0-34.133333-15.36-34.133334-34.133333s15.36-34.133333 34.133334-34.133334h173.226666c18.773333 0 34.133333 15.36 34.133334 34.133334s-15.36 34.133333-34.133334 34.133333z m0-126.805333H170.154667c-18.773333 0-34.133333-15.36-34.133334-34.133334s15.36-34.133333 34.133334-34.133333h173.226666c18.773333 0 34.133333 15.36 34.133334 34.133333s-15.36 34.133333-34.133334 34.133334z m0-126.805334H170.154667c-18.773333 0-34.133333-15.36-34.133334-34.133333s15.36-34.133333 34.133334-34.133333h173.226666c18.773333 0 34.133333 15.36 34.133334 34.133333s-15.36 34.133333-34.133334 34.133333zM905.216 34.133333h-273.066667c-47.104 0-85.333333 38.229333-85.333333 85.333334v785.066666c0 47.104 38.229333 85.333333 85.333333 85.333334h273.066667c47.104 0 85.333333-38.229333 85.333333-85.333334V119.466667c0-47.104-38.229333-85.333333-85.333333-85.333334z m-102.912 680.618667c-0.512 2.218667-1.194667 4.266667-2.048 6.314667-0.853333 2.048-1.877333 4.096-3.072 5.973333-1.194667 1.877333-2.730667 3.584-4.266667 5.12-1.536 1.706667-3.413333 3.072-5.290666 4.266667-1.706667 1.194667-3.754667 2.389333-5.802667 3.242666-2.048 0.682667-4.096 1.365333-6.314667 1.877334-2.218667 0.341333-4.437333 0.682667-6.656 0.682666-4.608 0-9.045333-0.853333-13.141333-2.56s-7.850667-4.266667-11.093333-7.509333a30.890667 30.890667 0 0 1-4.266667-5.12c-1.194667-1.877333-2.218667-3.925333-3.072-5.973333s-1.536-4.096-2.048-6.314667c-0.341333-2.218667-0.682667-4.437333-0.682667-6.656 0-9.045333 3.754667-17.92 10.069334-24.234667 1.536-1.536 3.413333-2.901333 5.12-4.266666 1.877333-1.194667 3.925333-2.218667 5.973333-3.072s4.266667-1.536 6.314667-1.877334c11.264-2.218667 22.869333 1.365333 30.890666 9.216 6.314667 6.314667 10.069333 15.189333 10.069334 24.234667 0 2.218667-0.341333 4.437333-0.682667 6.656z m53.077333-111.104H682.154667c-18.773333 0-34.133333-15.36-34.133334-34.133333s15.36-34.133333 34.133334-34.133334h173.226666c18.773333 0 34.133333 15.36 34.133334 34.133334s-15.36 34.133333-34.133334 34.133333z m0-126.805333H682.154667c-18.773333 0-34.133333-15.36-34.133334-34.133334s15.36-34.133333 34.133334-34.133333h173.226666c18.773333 0 34.133333 15.36 34.133334 34.133333s-15.36 34.133333-34.133334 34.133334z m0-126.805334H682.154667c-18.773333 0-34.133333-15.36-34.133334-34.133333s15.36-34.133333 34.133334-34.133333h173.226666c18.773333 0 34.133333 15.36 34.133334 34.133333s-15.36 34.133333-34.133334 34.133333z" p-id="14562"/>
+            </svg>
+          </div>
+        </div>
+        <div class="metric-item overview-card red">
+          <div class="metric-main">
+            <div class="metric-caption">今日设备告警</div>
+            <div class="metric-value">28<span class="unit">次</span></div>
+          </div>
+          <div class="overview-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gradDeviceAlert" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#FF6363"/>
+                  <stop offset="100%" stop-color="#FF9E9E"/>
+                </linearGradient>
+              </defs>
+              <path fill="url(#gradDeviceAlert)" d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 设备运行状态 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">设备运行状态</div>
+          <div class="chart-legend">
+            <div class="legend-item" data-series="在线"><span class="legend-dot" style="background:#1677FF;"></span>在线</div>
+            <div class="legend-item" data-series="离线"><span class="legend-dot" style="background:#13C2C2;"></span>离线</div>
+          </div>
+        </div>
+        <div class="chart-box"><div id="chartRun"></div></div>
+      </div>
+
+      <!-- 设备告警量变化趋势 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">设备告警量变化趋势</div>
+          <div class="chart-legend"><div class="legend-item"><span class="legend-dot" style="background:var(--primary);"></span>告警量（次/时）</div></div>
+        </div>
+        <div class="chart-box"><div id="chartAlarmTrend"></div></div>
+      </div>
+
+      <!-- 设备告警记录 -->
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">设备告警记录</div></div>
+        <table class="alarm-table">
+          <thead>
+            <tr><th>告警设备</th><th>告警等级</th><th>时间</th></tr>
+          </thead>
+          <tbody id="alarmTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 设备分类 -->
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">设备分类</div></div>
+        <div class="device-type-list" id="deviceTypeList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==================== 图表统一交互层（共享） ====================
+    (function(){
+      var tip=document.getElementById('chartTip');
+      if(!tip){ tip=document.createElement('div'); tip.id='chartTip'; tip.className='chart-tip'; document.body.appendChild(tip); }
+      window.fmtNum=function(v){ if(typeof v!=='number') return v; return v.toLocaleString(undefined,{maximumFractionDigits:2}); };
+      function escAttr(str){ return String(str).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      window.__ctipHtml=function(name, rows){
+        var h='<div class="ct-name">'+escAttr(name)+'</div>';
+        (rows||[]).forEach(function(r){ h+='<div class="ct-row"><span class="ct-k">'+(r.color?'<span class="ct-dot" style="background:'+r.color+'"></span>':'')+escAttr(r.k)+'</span><span class="ct-v">'+escAttr(r.v)+'</span></div>'; });
+        return h;
+      };
+      window.__ctip=function(html, x, y){ tip.innerHTML=html; tip.style.display='block'; var tw=tip.offsetWidth, th=tip.offsetHeight; var nx=x+14, ny=y+14; if(nx+tw>window.innerWidth-8) nx=x-tw-14; if(ny+th>window.innerHeight-8) ny=y-th-14; tip.style.left=nx+'px'; tip.style.top=ny+'px'; };
+      window.__ctipHide=function(){ tip.style.display='none'; };
+      window.__bindTips=function(elId){ var el=document.getElementById(elId); if(!el) return; var svg=el.querySelector('svg'); if(!svg) return; svg.querySelectorAll('[data-tip]').forEach(function(node){ node.style.cursor='pointer'; node.addEventListener('mousemove', function(e){ window.__ctip(node.getAttribute('data-tip'), e.clientX, e.clientY); }); node.addEventListener('mouseleave', function(){ window.__ctipHide(); }); }); };
+      window.__bindLegend=function(elId, legendEl){ if(!legendEl) return; legendEl.querySelectorAll('.legend-item[data-series]').forEach(function(item){ item.classList.add('toggleable'); item.addEventListener('click', function(){ var key=item.getAttribute('data-series'); var el=document.getElementById(elId); if(!el) return; var grp=el.querySelector('g[data-series="'+key+'"]'); var off=item.classList.toggle('off'); if(grp){ grp.style.display=off?'none':''; } window.__ctipHide(); }); }); };
+      window.__toggleDonut=function(elId, label){ var el=document.getElementById(elId); if(!el||!el.__donutData) return; el.__donutHidden[label]=!el.__donutHidden[label]; svgDonut(elId, el.__donutData, el.__donutOpt); window.__bindTips(elId); };
+      window.__bindDonutLegend=function(elId, legendEl){ if(!legendEl) return; legendEl.querySelectorAll('.legend-item[data-donut]').forEach(function(item){ item.classList.add('toggleable'); item.addEventListener('click', function(){ var key=item.getAttribute('data-donut'); var lbl=item.getAttribute('data-label'); window.__toggleDonut(key, lbl); var el=document.getElementById(key); item.classList.toggle('off', !!(el&&el.__donutHidden&&el.__donutHidden[lbl])); window.__ctipHide(); }); }); };
+    })();
+
+    function showToast(msg){
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(function(){ el.classList.remove('show'); }, 2000);
+    }
+
+    function last7Days(){
+      var arr = [], base = new Date(2026, 7, 4);
+      for (var i = 6; i >= 0; i--){
+        var d = new Date(base);
+        d.setDate(d.getDate() - i);
+        var m = ('0' + (d.getMonth() + 1)).slice(-2);
+        var day = ('0' + d.getDate()).slice(-2);
+        arr.push(m + '-' + day);
+      }
+      return arr;
+    }
+
+    // 平滑曲线辅助：Catmull-Rom → Cubic Bezier
+    function smoothPath(pts, tension){
+      tension = tension || 0.3;
+      if (pts.length < 2) return '';
+      if (pts.length === 2) return 'M' + pts[0].x + ',' + pts[0].y + ' L' + pts[1].x + ',' + pts[1].y;
+      var d = 'M' + pts[0].x + ',' + pts[0].y;
+      for (var i = 0; i < pts.length - 1; i++){
+        var p0 = pts[i === 0 ? 0 : i - 1];
+        var p1 = pts[i];
+        var p2 = pts[i + 1];
+        var p3 = pts[i + 2] || p2;
+        var cp1x = p1.x + (p2.x - p0.x) * tension;
+        var cp1y = p1.y + (p2.y - p0.y) * tension;
+        var cp2x = p2.x - (p3.x - p1.x) * tension;
+        var cp2y = p2.y - (p3.y - p1.y) * tension;
+        d += ' C' + cp1x + ',' + cp1y + ' ' + cp2x + ',' + cp2y + ' ' + p2.x + ',' + p2.y;
+      }
+      return d;
+    }
+
+    function svgLine(elId, labels, series, opt){
+      opt = opt || {};
+      var el = document.getElementById(elId);
+      if (!el) return;
+      var W = Math.max(280, Math.min((el.clientWidth || 320), 760));
+      var H = Math.round(Math.min(Math.max(W * 0.56, 170), 320));
+      var L = 38, R = 12, T = 16, B = 28;
+      var iw = W - L - R, ih = H - T - B;
+      var fs = 10;
+      var lw = Math.max(1.8, fs * 0.22);
+      var cr = (fs * 0.3).toFixed(1);
+      var cs = Math.max(1.4, fs * 0.16);
+      var all = [];
+      series.forEach(function(s){ s.data.forEach(function(v){ all.push(v); }); });
+      var isInt = all.every(function(v){ return Math.floor(v) === v; });
+      var max = Math.max.apply(null, all.concat([1])), min = 0;
+      if (max === min) max = min + 1;
+      var yStep = opt.fixedYAxis ? opt.fixedYAxis.step : (max / 4);
+      if (opt.fixedYAxis) max = opt.fixedYAxis.max;
+      var yDecimals = isInt ? 0 : (opt.fixedY || 1);
+      var n = labels.length;
+      function X(i){ return L + (n <= 1 ? iw / 2 : iw * i / (n - 1)); }
+      function Y(v){ return T + ih - (v - min) / (max - min) * ih; }
+
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;">';
+      for (var gv = min; gv <= max + 0.0001; gv += yStep){
+        var gy = Y(gv);
+        s += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#eee" stroke-width="1"/>';
+        s += '<text x="' + (L - 6) + '" y="' + (gy + 3) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="end">' + gv.toFixed(yDecimals) + '</text>';
+      }
+      labels.forEach(function(lb, i){
+        if (n > 7 && i % 2 !== 0 && i !== n - 1) return;
+        s += '<text x="' + X(i) + '" y="' + (H - 8) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="middle">' + lb + '</text>';
+      });
+      series.forEach(function(se){
+        var key = se.name || 's';
+        var pts = se.data.map(function(v, i){ return { x: X(i), y: Y(v) }; });
+        var lineD = smoothPath(pts);
+        s += '<g class="series-grp" data-series="' + key + '">';
+        if (opt.area !== false){
+          var areaD = lineD + ' L' + pts[pts.length - 1].x + ',' + (T + ih) + ' L' + pts[0].x + ',' + (T + ih) + ' Z';
+          s += '<path d="' + areaD + '" fill="' + se.color + '" opacity="0.1"/>';
+        }
+        s += '<path d="' + lineD + '" fill="none" stroke="' + se.color + '" stroke-width="' + lw + '" stroke-linejoin="round" stroke-linecap="round"/>';
+        pts.forEach(function(p, i){
+          var tip = window.__ctipHtml(key, [{color: se.color, k: labels[i], v: fmtNum(se.data[i]) + (se.unit || '')}]);
+          s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + cr + '" fill="#fff" stroke="' + se.color + '" stroke-width="' + cs + '" data-tip=\'' + tip + '\'/>';
+          s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (Math.max(10, fs * 0.7)).toFixed(1) + '" fill="transparent" data-tip=\'' + tip + '\'/>';
+        });
+        s += '</g>';
+      });
+      s += '</svg>';
+      el.innerHTML = s;
+    }
+
+    var runLabels = last7Days();
+    var runOnline = [200, 100, 320, 335, 170, 235, 205];
+    var runOffline = [100, 80, 190, 115, 100, 105, 100];
+
+    // 近12个月告警量趋势（横轴按图片：09/11/01/03/05/07）
+    var alarmTrendLabels = ['09月','10月','11月','12月','01月','02月','03月','04月','05月','06月','07月'];
+    var alarmTrendData = [0.85, 0.72, 0.95, 0.60, 0.88, 0.45, 0.92, 0.55, 0.78, 0.40, 0.65];
+
+    // 设备告警量变化趋势：参照 energy-macro 综合能耗当年逐时趋势（浅色折线 + 渐变面积 + 白底圆点）
+    function renderAlarmTrend(){
+      svgLine('chartAlarmTrend', alarmTrendLabels, [
+        { name: '告警量', color: '#1677FF', data: alarmTrendData, unit: ' 次/时' }
+      ], { fixedY: 1 });
+    }
+
+    var alarmRecords = [
+      { device: 'A栋人脸识别门禁', level: 'high', levelText: '紧急', time: '2026-08-04 09:12' },
+      { device: '地下车库烟感-03', level: 'mid', levelText: '重要', time: '2026-08-04 08:45' },
+      { device: 'B栋空调机组', level: 'mid', levelText: '重要', time: '2026-08-04 07:30' },
+      { device: '园区路灯回路-07', level: 'low', levelText: '一般', time: '2026-08-03 22:10' },
+      { device: 'C栋水箱液位计', level: 'low', levelText: '一般', time: '2026-08-03 19:55' }
+    ];
+
+    var deviceTypes = [
+      { name: '人脸识别', on: 0, off: 0, icon: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>' },
+      { name: '烟感', on: 0, off: 0, icon: '<path d="M12 2v4m0 12v4M4 12h4m12 0h-4"/><circle cx="12" cy="12" r="3"/>' },
+      { name: '门磁', on: 0, off: 0, icon: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 11h6"/>' },
+      { name: '环境质量监测', on: 0, off: 0, icon: '<path d="M12 3v18M8 7h8M8 12h8M8 17h8"/>' },
+      { name: '车位锁', on: 0, off: 0, icon: '<rect x="4" y="15" width="16" height="6" rx="2"/><path d="M12 15V9"/><circle cx="12" cy="6" r="2"/>' },
+      { name: '车辆道闸', on: 0, off: 0, icon: '<path d="M4 20h16M6 20V10l6-4 6 4v10"/><path d="M9 14h6"/>' },
+      { name: '空开', on: 0, off: 0, icon: '<path d="M4 8h16v8H4z"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/>' },
+      { name: '开关面板', on: 0, off: 0, icon: '<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="9" r="2"/><circle cx="12" cy="16" r="2"/>' },
+      { name: '门厅机器人', on: 0, off: 0, icon: '<rect x="7" y="4" width="10" height="16" rx="2"/><circle cx="12" cy="9" r="2"/><path d="M9 15h6"/>' },
+      { name: '视频监控', on: 0, off: 0, icon: '<rect x="3" y="7" width="14" height="10" rx="2"/><path d="M17 10l4-2v8l-4-2"/>' },
+      { name: '喷淋', on: 0, off: 0, icon: '<path d="M12 2v8"/><path d="M8 14c0-2 2-4 4-4s4 2 4 4v8H8v-8z"/>' },
+      { name: '电子引导屏', on: 0, off: 0, icon: '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M7 9h10M7 13h6"/>' },
+      { name: '红外计数器', on: 0, off: 0, icon: '<path d="M4 12h16"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/>' }
+    ];
+
+    function renderCharts(){
+      svgLine('chartRun', runLabels, [
+        { name: '在线', color: '#1677FF', data: runOnline },
+        { name: '离线', color: '#13C2C2', data: runOffline }
+      ], { fixedYAxis: { max: 350, step: 50 } });
+
+      var levelClass = { high: 'level-high', mid: 'level-mid', low: 'level-low' };
+      document.getElementById('alarmTableBody').innerHTML = alarmRecords.map(function(r){
+        return '<tr><td>' + r.device + '</td><td><span class="alarm-level ' + levelClass[r.level] + '">' + r.levelText + '</span></td><td>' + r.time + '</td></tr>';
+      }).join('');
+
+      document.getElementById('deviceTypeList').innerHTML = deviceTypes.map(function(d){
+        return '<div class="device-type-item" onclick="showToast(\'' + d.name + '：在线 ' + d.on + ' / 离线 ' + d.off + '\')">' +
+          '<div class="device-type-icon"><svg viewBox="0 0 24 24">' + d.icon + '</svg></div>' +
+          '<div class="device-type-name">' + d.name + '</div>' +
+          '<div class="device-type-counts">' +
+            '<span>在线：<span class="num on-num">' + d.on + '</span></span>' +
+            '<span>离线：<span class="num off-num">' + d.off + '</span></span>' +
+          '</div>' +
+          '<div class="device-type-arrow"><svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg></div>' +
+        '</div>';
+      }).join('');
+
+      window.__bindTips('chartRun');
+      renderAlarmTrend();
+      window.__bindTips('chartAlarmTrend');
+    }
+    renderCharts();
+    window.__bindLegend('chartRun', document.querySelector('#chartRun').closest('.chart-card').querySelector('.chart-legend'));
+    var _rt; window.addEventListener('resize', function(){ clearTimeout(_rt); _rt = setTimeout(renderCharts, 150); });
+  </script>
+
+  <!-- ============ 底部 TabBar ============ -->
+  <div class="tab-bar">
+    <div class="tab-item" onclick="goTo('home.html')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="tab-item" onclick="goTo('profile.html')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+
+  <script>
+    function goTo(url){ window.location.href = url; }
+  </script>
+  <script src="park-switch.js"></script>
+</body>
+</html>

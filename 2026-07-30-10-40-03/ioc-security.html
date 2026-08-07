@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>综合安防 - 智慧微园区</title>
+  <style>
+    /* 页面独有 body padding */
+    body { padding: calc(56px + var(--safe-top)) 0 calc(24px + var(--safe-bottom)) }
+
+    .content { padding: 16px var(--edge-x); }
+    .list-tag { font-size: 0.6875rem; padding: 2px 8px; border-radius: 10px; }
+    .tag-done { background: #f6ffed; color: #52c41a; }
+    .tag-todo { background: #fff1f0; color: #ff4d4f; }
+
+    /* 复用公共 .metric-grid / .metric-item（图标左侧 + 数字标签右侧） */
+    .metric-icon svg { stroke: currentColor; }
+    .metric-sub { font-size: 0.6875rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ===== 指标卡设计稿风格（顶部圆图标 + 纵向布局 + 底部环比） ===== */
+    .metric-grid .metric-item {
+      position: relative; overflow: hidden;
+      border-radius: var(--radius);
+      padding: 18px 14px 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      text-align: center;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+    /* 顶部彩色圆形图标（蓝/紫/绿/橙等色系） */
+    .metric-grid .metric-item .metric-icon {
+      flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .metric-grid .metric-item .metric-icon.red { background: linear-gradient(135deg, #FFE4E4, #FFF0F0); color: #FF4D4F; }
+    .metric-grid .metric-item .metric-icon.green { background: linear-gradient(135deg, #D4F5D9, #EDF9F0); color: #52C41A; }
+    .metric-grid .metric-item .metric-icon.orange { background: linear-gradient(135deg, #FFECD0, #FFF6E8); color: #FA8C16; }
+    .metric-grid .metric-item .metric-icon.blue { background: linear-gradient(135deg, #D6EAFF, #EBF3FF); color: #1677FF; }
+    .metric-grid .metric-item .metric-icon.cyan { background: linear-gradient(135deg, #D0F5F5, #E8FAFA); color: #13C2C2; }
+    .metric-grid .metric-item .metric-icon.purple { background: linear-gradient(135deg, #E4E0FF, #F0EEFF); color: #722ED1; }
+    .metric-grid .metric-item .metric-icon svg {
+      width: 24px; height: 24px; fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    /* 数值 + 单位 */
+    .metric-grid .metric-item .metric-main { width: 100%; min-width: 0; }
+    .metric-grid .metric-item .metric-value {
+      font-size: 1.5rem; font-weight: 800; color: #2E3645; line-height: 1.15;
+      white-space: nowrap;
+    }
+    .metric-grid .metric-item .metric-value .unit {
+      font-size: 0.75rem; font-weight: 600; color: #8A94A6; margin-left: 2px;
+    }
+    /* 标签名 */
+    .metric-grid .metric-item .metric-label {
+      font-size: 0.8125rem; color: #8A94A6; margin-top: 2px;
+      white-space: nowrap;
+    }
+    /* 底部环比趋势 */
+    .metric-grid .metric-item .metric-trend {
+      margin-top: 4px;
+      font-size: 0.6875rem; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 2px;
+    }
+    .metric-trend.up { color: #16A34A; }
+    .metric-trend.down { color: #EF4444; }
+    .metric-trend.flat { color: #98A1AE; }
+
+    /* 合并指标面板（参照 ioc-investment 风格：标签在上、数值在下、横向均分、带分隔线） */
+    .metric-panel { margin-bottom: 12px; padding: 0; overflow: hidden; }
+    .metric-panel-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      padding: 22px 12px;
+      text-align: left;
+    }
+    .mp-item {
+      display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px;
+      padding-left: 12px;
+      position: relative;
+    }
+    .mp-icon {
+      width: 34px; height: 34px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9px;
+      background: #F4F7FB;
+      flex-shrink: 0;
+    }
+    .mp-icon.red { background: linear-gradient(135deg,#FFE4E4,#FFF0F0); color: #FF4D4F; }
+    .mp-icon.green { background: linear-gradient(135deg,#D4F5D9,#EDF9F0); color: #52C41A; }
+    .mp-icon.orange { background: linear-gradient(135deg,#FFECD0,#FFF6E8); color: #FA8C16; }
+    .mp-icon.blue { background: linear-gradient(135deg,#D6EAFF,#EBF3FF); color: #1677FF; }
+    .mp-icon.cyan { background: linear-gradient(135deg,#D0F5F5,#E8FAFA); color: #13C2C2; }
+    .mp-icon.purple { background: linear-gradient(135deg,#E4E0FF,#F0EEFF); color: #722ED1; }
+    .mp-icon svg { width: 22px; height: 22px; display: block; }
+    .mp-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+    .mp-item:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      right: 0; top: 18%;
+      width: 1px; height: 64%;
+      background: linear-gradient(180deg, transparent, #E8ECF0 50%, transparent);
+    }
+    .mp-label { font-size: 0.8125rem; color: #8A94A6; font-weight: 500; letter-spacing: 0.5px; }
+    .mp-value { font-size: 1.375rem; color: #2E3645; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+    .mp-unit { font-size: 0.8125rem; color: #8A94A6; font-weight: 600; margin-left: 3px; }
+    @media (max-width: 600px) {
+      .metric-panel-row { grid-template-columns: repeat(2, 1fr); gap: 0; padding: 16px 8px; }
+      .mp-item { padding-left: 14px; }
+      .mp-item:nth-child(2)::after { display: none; }
+      .mp-item:nth-child(1), .mp-item:nth-child(2) { border-bottom: 1px solid #F0F2F5; padding-bottom: 14px; }
+      .mp-item:nth-child(3), .mp-item:nth-child(4) { padding-top: 14px; }
+      .mp-value { font-size: 1.25rem; }
+    }
+
+    /* 顶部告警聚合卡（参照 energy-alert 样式：左图标+总数，右分隔线+已处理/未处理） */
+    .alert-agg {
+      background: linear-gradient(135deg, #DCEBFF 0%, #F6FAFF 100%);
+      border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 12px;
+    }
+    .alert-agg-main {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: row; align-items: center; gap: 14px;
+    }
+    .alert-agg-icon {
+      flex-shrink: 0; width: 56px; height: 56px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .alert-agg-icon svg { width: 100%; height: 100%; display: block; }
+    .alert-agg-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .alert-agg-text .alert-value {
+      font-size: 1.7rem; font-weight: 800; color: #4A8CFF; line-height: 1.1;
+    }
+    .alert-agg-text .alert-value .unit {
+      font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); margin-left: 2px;
+    }
+    .alert-agg-text .alert-label { font-size: 0.8125rem; color: var(--text-secondary); }
+    .alert-agg-split {
+      width: 1px; align-self: stretch; margin: 4px 0;
+      background: linear-gradient(180deg, rgba(74,140,255,0) 0%, rgba(74,140,255,0.35) 50%, rgba(74,140,255,0) 100%);
+    }
+    .alert-agg-rows { display: flex; flex-direction: column; gap: 10px; min-width: 120px; }
+    .alert-agg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .alert-agg-row .row-label { font-size: 0.8125rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+    .alert-agg-row .row-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .alert-agg-row .row-dot.finished { background: #13A8A8; }
+    .alert-agg-row .row-dot.unfinished { background: #F0862E; }
+    .alert-agg-row .row-num { font-size: 0.95rem; font-weight: 700; color: #2E3645; }
+
+    /* 窄屏下指标卡自适应列数 */
+    @media (max-width: 420px) {
+      .metric-grid.three { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 340px) {
+      .metric-grid.three { grid-template-columns: 1fr; }
+    }
+
+    /* 分段切换使用 common.css 统一 .seg-control / .seg-item */
+    .seg-control { margin-bottom: 12px; }
+
+    /* 图表切换按钮（参照 ioc-investment 房源空置切换风格） */
+    .chart-toggle {
+      display: inline-flex;
+      background: var(--bg);
+      border-radius: var(--radius-round);
+      padding: 3px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .chart-toggle .tg-btn {
+      height: 26px;
+      padding: 0 12px;
+      border-radius: var(--radius-round);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .chart-toggle .tg-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(22, 119, 255, 0.25);
+    }
+
+    /* 图表下方图例 */
+    .chart-legend.legend-bottom { display: flex; justify-content: center; gap: 20px; margin-top: 12px; }
+
+    /* 重点区域监控 */
+    .cam-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .cam-tile { position: relative; background: #2b2f36; border-radius: var(--radius-sm); overflow: hidden; aspect-ratio: 16/10; }
+    .cam-feed {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0 2px, transparent 2px 4px);
+    }
+    .cam-feed::after {
+      content: "";
+      width: 0; height: 0;
+      border-style: solid;
+      border-width: 14px 0 14px 22px;
+      border-color: transparent transparent transparent rgba(255,255,255,0.85);
+      margin-left: 4px;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5));
+    }
+    .cam-tile .cam-label { position: absolute; bottom: 0; left: 0; right: 0; z-index: 2; color: #fff; font-size: 0.75rem; padding: 6px 8px; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(transparent, rgba(0,0,0,0.55)); }
+    .cam-live { display: inline-flex; align-items: center; color: #ff4d4f; font-size: 0.6875rem; }
+    .cam-live::before { content:""; width:6px; height:6px; border-radius:50%; background:#ff4d4f; margin-right:4px; }
+
+    /* 安防事件告警表格 */
+    .sec-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; table-layout: fixed; }
+    .sec-table col.c-time { width: 40%; }
+    .sec-table col.c-loc { width: 34%; }
+    .sec-table col.c-type { width: 26%; }
+    .sec-table thead th {
+      text-align: center;
+      color: var(--text-muted);
+      font-weight: 500;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      background: #fafafa;
+      white-space: nowrap;
+      font-size: 0.75rem;
+    }
+    .sec-table thead th:first-child { text-align: left; }
+    .sec-table tbody td {
+      padding: 11px 8px;
+      border-bottom: 1px solid #F0F2F5;
+      color: var(--text);
+      white-space: nowrap;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sec-table tbody td:first-child { text-align: left; }
+    .sec-table tbody tr:nth-child(even) { background: #fafbfc; }
+    .sec-table tbody tr:active { background: #f5f9ff; }
+    .sec-table .type-tag { font-size: 0.6875rem; padding: 2px 8px; border-radius: 10px; background: var(--primary-bg); color: #1677FF; }
+
+    .detail-card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    .detail-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .detail-head .t { font-size:1rem; font-weight:600; display:flex; align-items:center; }
+    .detail-head .t svg { width:18px; height:18px; fill:var(--danger); margin-right:6px; }
+    .detail-row { display:flex; padding:9px 0; border-bottom:1px solid #F0F2F5; font-size:0.875rem; }
+    .detail-row:last-child { border-bottom:none; }
+    .detail-row .l { width:84px; color:var(--text-muted); flex-shrink:0; }
+    .detail-row .v { flex:1; color:var(--text); }
+
+    /* ===== 图表统一交互层 ===== */
+    .chart-tip { position: fixed; z-index: 9999; display: none; pointer-events: none; max-width: 240px; padding: 8px 10px; box-sizing: border-box; background: rgba(28,32,42,0.94); color: #fff; font-size: 12px; line-height: 1.55; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.22); }
+    .chart-tip .ct-name { font-weight: 600; margin-bottom: 3px; font-size: 12.5px; }
+    .chart-tip .ct-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .chart-tip .ct-row .ct-k { opacity: 0.8; display: inline-flex; align-items: center; gap: 5px; }
+    .chart-tip .ct-row .ct-v { font-weight: 600; }
+    .chart-tip .ct-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .series-grp { transition: opacity .15s; }
+    .legend-item { user-select: none; }
+    .legend-item.toggleable { cursor: pointer; }
+    .legend-item.off { opacity: 0.4; }
+    .legend-item.off .legend-dot { background: #bbb !important; }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="nav-title">综合安防</div>
+      <div class="nav-right"></div>
+    </div>
+
+
+    <div class="content">
+      <!-- 告警总览 -->
+      <div class="alert-agg">
+        <div class="alert-agg-main">
+          <div class="alert-agg-icon" aria-hidden="true">
+            <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gradAlertIcon" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4A8CFF"/>
+                  <stop offset="100%" stop-color="#B8D4FF"/>
+                </linearGradient>
+              </defs>
+              <path d="M944 896H832V544a320 320 0 0 0-640 0v352H80a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h864a16 16 0 0 0 16-16v-64a16 16 0 0 0-16-16zM464 32h96v128h-96V32zM214.49 124.636l83.139-48 64 110.85-83.139 48-64-110.85zM44.5 329.538l48-83.139 110.852 64-48 83.139-110.851-64zM820.642 310.361l110.85-64 48 83.139-110.85 64-48-83.139zM662.335 187.388l64-110.85 83.139 48-64 110.85-83.139-48z" fill="url(#gradAlertIcon)" p-id="20824"/>
+              <path d="M638.72 528h-101.6l19.04-132.96a8 8 0 0 0-13.92-6.24L379.2 578.88a8 8 0 0 0 6.08 13.12h101.6l-19.04 132.96a8 8 0 0 0 13.92 6.24L644.8 541.12a8 8 0 0 0-6.08-13.12z" fill="#FFFFFF" p-id="20825"/>
+            </svg>
+          </div>
+          <div class="alert-agg-text">
+            <div class="alert-value">120<span class="unit">次</span></div>
+            <div class="alert-label">告警总次数</div>
+          </div>
+        </div>
+        <div class="alert-agg-split"></div>
+        <div class="alert-agg-rows">
+          <div class="alert-agg-row">
+            <span class="row-label"><span class="row-dot finished"></span>已处理</span>
+            <span class="row-num">106</span>
+          </div>
+          <div class="alert-agg-row">
+            <span class="row-label"><span class="row-dot unfinished"></span>未处理</span>
+            <span class="row-num">14</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 不同类型告警次数 -->
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">告警类型统计</div></div>
+        <div class="metric-panel">
+          <div class="metric-panel-row" id="alarmTypeGrid"></div>
+        </div>
+      </div>
+
+      <!-- 进入园区人员类型分布 -->
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">今日进园区统计</div></div>
+        <div class="metric-panel">
+          <div class="metric-panel-row" id="peopleTypeGrid"></div>
+        </div>
+      </div>
+
+      <!-- 出入园车流量变化趋势 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">出入园车流量变化趋势</div>
+          <div class="chart-toggle" id="flowSeg">
+            <button class="tg-btn active" data-mode="hour">时</button>
+            <button class="tg-btn" data-mode="day">日</button>
+            <button class="tg-btn" data-mode="month">月</button>
+          </div>
+        </div>
+        <div class="chart-box"><div id="chartFlow"></div></div>
+        <div class="chart-legend legend-bottom">
+          <div class="legend-item" data-series="入园车流"><span class="legend-dot" style="background:#1677FF;"></span>入园车流</div>
+          <div class="legend-item" data-series="出园车流"><span class="legend-dot" style="background:#FA8C16;"></span>出园车流</div>
+        </div>
+      </div>
+
+      <!-- 重点区域监控 -->
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">重点区域监控</div></div>
+        <div class="cam-grid" id="camGrid"></div>
+      </div>
+
+      <!-- 安防事件告警情况 -->
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">安防事件告警情况</div></div>
+        <table class="sec-table">
+          <colgroup><col class="c-time"><col class="c-loc"><col class="c-type"></colgroup>
+          <thead><tr><th>告警时间</th><th>告警位置</th><th>告警类型</th></tr></thead>
+          <tbody id="secTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==================== 图表统一交互层（共享） ====================
+    (function(){
+      var tip=document.getElementById('chartTip');
+      if(!tip){ tip=document.createElement('div'); tip.id='chartTip'; tip.className='chart-tip'; document.body.appendChild(tip); }
+      window.fmtNum=function(v){ if(typeof v!=='number') return v; return v.toLocaleString(undefined,{maximumFractionDigits:2}); };
+      function escAttr(str){ return String(str).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      window.__ctipHtml=function(name, rows){
+        var h='<div class="ct-name">'+escAttr(name)+'</div>';
+        (rows||[]).forEach(function(r){ h+='<div class="ct-row"><span class="ct-k">'+(r.color?'<span class="ct-dot" style="background:'+r.color+'"></span>':'')+escAttr(r.k)+'</span><span class="ct-v">'+escAttr(r.v)+'</span></div>'; });
+        return h;
+      };
+      window.__ctip=function(html, x, y){ tip.innerHTML=html; tip.style.display='block'; var tw=tip.offsetWidth, th=tip.offsetHeight; var nx=x+14, ny=y+14; if(nx+tw>window.innerWidth-8) nx=x-tw-14; if(ny+th>window.innerHeight-8) ny=y-th-14; tip.style.left=nx+'px'; tip.style.top=ny+'px'; };
+      window.__ctipHide=function(){ tip.style.display='none'; };
+      window.__bindTips=function(elId){ var el=document.getElementById(elId); if(!el) return; var svg=el.querySelector('svg'); if(!svg) return; svg.querySelectorAll('[data-tip]').forEach(function(node){ node.style.cursor='pointer'; node.addEventListener('mousemove', function(e){ window.__ctip(node.getAttribute('data-tip'), e.clientX, e.clientY); }); node.addEventListener('mouseleave', function(){ window.__ctipHide(); }); }); };
+      window.__bindLegend=function(elId, legendEl){ if(!legendEl) return; legendEl.querySelectorAll('.legend-item[data-series]').forEach(function(item){ item.classList.add('toggleable'); item.addEventListener('click', function(){ var key=item.getAttribute('data-series'); var el=document.getElementById(elId); if(!el) return; var grp=el.querySelector('g[data-series="'+key+'"]'); var off=item.classList.toggle('off'); if(grp){ grp.style.display=off?'none':''; } window.__ctipHide(); }); }); };
+      window.__toggleDonut=function(elId, label){ var el=document.getElementById(elId); if(!el||!el.__donutData) return; el.__donutHidden[label]=!el.__donutHidden[label]; svgDonut(elId, el.__donutData, el.__donutOpt); window.__bindTips(elId); };
+      window.__bindDonutLegend=function(elId, legendEl){ if(!legendEl) return; legendEl.querySelectorAll('.legend-item[data-donut]').forEach(function(item){ item.classList.add('toggleable'); item.addEventListener('click', function(){ var key=item.getAttribute('data-donut'); var lbl=item.getAttribute('data-label'); window.__toggleDonut(key, lbl); var el=document.getElementById(key); item.classList.toggle('off', !!(el&&el.__donutHidden&&el.__donutHidden[lbl])); window.__ctipHide(); }); }); };
+    })();
+
+    function showToast(msg){ var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},2000); }
+
+    function svgLine(elId, labels, series, opt){
+      opt=opt||{}; var el=document.getElementById(elId); if(!el) return;
+      var W=Math.max(280, Math.min((el.clientWidth||320), 760));
+      var H=Math.round(Math.min(Math.max(W*0.56,170),320));
+      var L=34,R=12,T=14,B=26,iw=W-L-R,ih=H-T-B;
+      var fs=10;
+      var lw=Math.max(1.8, fs*0.22);
+      var all=[]; series.forEach(function(s){ s.data.forEach(function(v){ all.push(v); }); });
+      var max=Math.max.apply(null, all.concat([1])), min=0; if(max===min) max=min+1;
+      var n=labels.length;
+      function X(i){ return L+(n<=1?iw/2:iw*i/(n-1)); }
+      function Y(v){ return T+ih-(v-min)/(max-min)*ih; }
+      var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;">';
+      for(var g=0; g<=4; g++){ var gy=T+ih*g/4; s+='<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="#eee" stroke-width="1"/>'; }
+      labels.forEach(function(lb,i){ if(n>7&&i%2!==0&&i!==n-1) return; s+='<text x="'+X(i)+'" y="'+(H-8)+'" font-size="'+fs+'" fill="#8A94A6" text-anchor="middle">'+lb+'</text>'; });
+      series.forEach(function(se){
+        var key=se.name||'s';
+        var pts=se.data.map(function(v,i){ return X(i)+','+Y(v); }).join(' ');
+        s+='<g class="series-grp" data-series="'+key+'">';
+        if(opt.area!==false){ var area='M'+L+','+(T+ih)+' L'+se.data.map(function(v,i){ return X(i)+','+Y(v); }).join(' L')+' L'+(W-R)+','+(T+ih)+' Z'; s+='<path d="'+area+'" fill="'+se.color+'" opacity="0.08"/>'; }
+        s+='<polyline points="'+pts+'" fill="none" stroke="'+se.color+'" stroke-width="'+lw+'" stroke-linejoin="round" stroke-linecap="round"/>';
+        se.data.forEach(function(v,i){
+          var tip=window.__ctipHtml(key, [{color:se.color, k:labels[i], v:fmtNum(v)+(se.unit||'')}]);
+          s+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="'+(fs*0.3).toFixed(1)+'" fill="#fff" stroke="'+se.color+'" stroke-width="'+(Math.max(1.4,fs*0.16)).toFixed(2)+'" data-tip=\''+tip+'\'/>';
+          s+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="'+(Math.max(10,fs*0.7)).toFixed(1)+'" fill="transparent" data-tip=\''+tip+'\'/>';
+        });
+        s+='</g>';
+      });
+      s+='</svg>'; el.innerHTML=s;
+    }
+
+    var alarmTypes=[
+      {label:'烟感告警', value:15, icon:'smoke', tone:'red', trend:{v:'↑25.0%', dir:'up'}},
+      {label:'周界防越', value:29, icon:'perimeter', tone:'blue', trend:{v:'↑16.0%', dir:'up'}},
+      {label:'水箱告警', value:16, icon:'water', tone:'cyan', trend:{v:'↓14.3%', dir:'down'}},
+      {label:'其他', value:60, icon:'other', tone:'orange', trend:{v:'↑9.1%', dir:'up'}}
+    ];
+    var peopleTypes=[
+      {label:'公司企业员工', value:100, icon:'staff', tone:'blue'},
+      {label:'物业人员', value:12, icon:'property', tone:'green'},
+      {label:'访客人员', value:100, icon:'visitor', tone:'orange'},
+      {label:'其他人员', value:23, icon:'other', tone:'purple'}
+    ];
+    var flowData={
+      hour:{labels:['0点','4点','8点','12点','16点','20点'], in:[12,30,520,480,560,120], out:[8,22,480,460,540,90]},
+      day:{labels:['7/29','7/30','7/31','8/1','8/2','8/3','8/4'], in:[420,460,520,480,510,490,560], out:[380,410,480,460,470,450,540]},
+      month:{labels:['3月','4月','5月','6月','7月','8月'], in:[8200,8600,9100,9800,10200,10800], out:[7800,8200,8700,9300,9800,10400]}
+    };
+    var cams=[
+      {name:'一号摄像头', poster:'linear-gradient(135deg,#3a4049,#1a1d21)'},
+      {name:'二号摄像头', poster:'linear-gradient(135deg,#2f3a4a,#15191e)'},
+      {name:'三号摄像头', poster:'linear-gradient(135deg,#3d3a49,#1a181f)'},
+      {name:'四号摄像头', poster:'linear-gradient(135deg,#2a3d3a,#141b1a)'}
+    ];
+    var secEvents=[
+      {time:'2026/08/03 14:21', location:'办公楼9层', type:'烟雾报警'},
+      {time:'2026/08/02 14:21', location:'办公楼围栏', type:'周界报警'},
+      {time:'2026/08/02 14:21', location:'办公楼9层', type:'烟雾报警'},
+      {time:'2026/08/01 14:21', location:'办公楼围栏', type:'周界报警'},
+      {time:'2026/07/31 14:21', location:'地下车库', type:'视频丢失'}
+    ];
+
+    var iconSvg={
+      smoke:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16c0 2.2 1.8 4 4 4h8c2.2 0 4-1.8 4-4"/><path d="M8 16c0-4 4-6 4-10"/><path d="M12 6c0-2 2-3 2-5" opacity=".5"/></svg>',
+      perimeter:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>',
+      water:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.7c-3 4.5-6 8.2-6 11.8 0 3.3 2.7 6 6 6s6-2.7 6-6C18 10.9 15 7.2 12 2.7z"/></svg>',
+      other:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>',
+      staff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>',
+      property:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+      visitor:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H4a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg>'
+    };
+
+    function renderMetricGrid(elId, items, showTrend, layout){
+      document.getElementById(elId).innerHTML=items.map(function(d){
+        var bgClass=d.tone||'blue';
+        if (layout==='panel') {
+          return '<div class="mp-item">'
+            + '<span class="mp-icon '+bgClass+'">'+iconSvg[d.icon]+'</span>'
+            + '<div class="mp-text">'
+            + '<div class="mp-label">'+d.label+'</div>'
+            + '<div class="mp-value">'+d.value+'</div>'
+            + '</div></div>';
+        }
+        var trendHtml=(showTrend!==false && d.trend)?'<div class="metric-trend '+d.trend.dir+'">较上月 '+d.trend.v+'</div>':'';
+        return '<div class="metric-item"><div class="metric-icon '+bgClass+'">'+iconSvg[d.icon]+'</div><div class="metric-main"><div class="metric-value">'+d.value+'</div><div class="metric-label">'+d.label+'</div>'+trendHtml+'</div></div>';
+      }).join('');
+    }
+
+    function renderFlow(mode){
+      var d=flowData[mode];
+      svgLine('chartFlow', d.labels, [
+        {name:'入园车流', color:'#1677FF', data:d.in},
+        {name:'出园车流', color:'#FA8C16', data:d.out}
+      ]);
+      window.__bindTips('chartFlow');
+    }
+
+    (function init(){
+      renderMetricGrid('alarmTypeGrid', alarmTypes, false, 'panel');
+      renderMetricGrid('peopleTypeGrid', peopleTypes, false, 'panel');
+      renderFlow('hour');
+      window.__bindLegend('chartFlow', document.querySelector('#chartFlow').closest('.chart-card').querySelector('.chart-legend'));
+
+      // 窗口尺寸变化时按当前模式重绘图表，保持自适应
+      var _rt; window.addEventListener('resize', function(){ clearTimeout(_rt); _rt=setTimeout(function(){ var act=document.querySelector('#flowSeg .tg-btn.active'); renderFlow(act?act.dataset.mode:'hour'); }, 150); });
+
+      document.getElementById('flowSeg').addEventListener('click',function(e){
+        var item=e.target.closest('.tg-btn'); if(!item) return;
+        document.querySelectorAll('#flowSeg .tg-btn').forEach(function(el){ el.classList.remove('active'); });
+        item.classList.add('active');
+        renderFlow(item.dataset.mode);
+      });
+
+      document.getElementById('camGrid').innerHTML=cams.map(function(c){
+        return '<div class="cam-tile" style="background:'+c.poster+'">'
+          + '<div class="cam-feed"></div>'
+          + '<div class="cam-label"><span>'+c.name+'</span><span class="cam-live">实时</span></div>'
+          + '</div>';
+      }).join('');
+
+      document.getElementById('secTableBody').innerHTML=secEvents.map(function(e){
+        return '<tr><td>'+e.time+'</td><td>'+e.location+'</td><td><span class="type-tag">'+e.type+'</span></td></tr>';
+      }).join('');
+    })();
+  </script>
+    <!-- ============ 底部 TabBar ============ -->
+    <div class="tab-bar">
+      <div class="tab-item" onclick="goTo('home.html')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>首页</span>
+      </div>
+      <div class="tab-item" onclick="goTo('profile.html')">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+        <span>我的</span>
+      </div>
+    </div>
+
+  <script>
+    function goTo(url){ window.location.href=url; }
+  </script>
+  <script src="park-switch.js"></script>
+</body>
+</html>

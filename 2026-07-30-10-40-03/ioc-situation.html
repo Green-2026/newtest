@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>综合态势 - 智慧微园区</title>
+  <style>
+    /* 页面独有 body padding */
+    body { padding: calc(56px + var(--safe-top)) 0 calc(24px + var(--safe-bottom)) }
+    .content { padding: 16px var(--edge-x); }
+
+    /* 核心指标：第一/三行 2 列大数字卡片 */
+    .metric-grid { gap: 12px; margin-bottom: 12px; }
+    .metric-grid .metric-item { padding: 16px 14px; }
+    .metric-grid .metric-value { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+    .metric-grid .metric-label { font-size: 0.8125rem; margin-top: 6px; color: var(--text-secondary); }
+
+    /* 顶部大指标卡（Glassmorphism 磨砂玻璃：左深右浅渐变 + 半透明 + 毛玻璃质感 + 右下角扁平图标） */
+    .overview-card {
+      position: relative; overflow: hidden;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      min-height: 96px;
+      display: flex; flex-direction: column; justify-content: center;
+      align-items: stretch;
+      text-align: left;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.55);
+      border: 1px solid rgba(255,255,255,0.5);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+    .overview-card .metric-main { position: relative; z-index: 2; }
+    .overview-card .metric-caption {
+      font-size: 0.75rem; color: rgba(58,66,82,0.7); margin-bottom: 4px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .overview-card .metric-caption .tag {
+      font-size: 0.6875rem; font-weight: 600;
+      padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,0.6);
+    }
+    .overview-card .metric-value {
+      font-size: 1.5rem; font-weight: 800; color: #2E3645; line-height: 1.15;
+    }
+    .overview-card .metric-value .unit {
+      font-size: 0.8125rem; font-weight: 600; color: rgba(58,66,82,0.75); margin-left: 4px;
+    }
+    .overview-card .metric-label {
+      font-size: 0.8125rem; color: rgba(58,66,82,0.78); margin-top: 5px;
+    }
+    /* 右侧下方简约图标（跟随卡片色系、从上至下由深到浅渐变） */
+    .overview-card .overview-icon {
+      position: absolute; right: 10px; bottom: 8px; z-index: 1;
+      width: 50px; height: 50px; pointer-events: none; opacity: 0.92;
+    }
+    .overview-card .overview-icon svg {
+      width: 100%; height: 100%; display: block;
+    }
+    /* 蓝：左深右浅，逐步半透明化 */
+    .overview-card.blue {
+      background: linear-gradient(90deg, rgba(74,140,255,0.50) 0%, rgba(140,184,255,0.34) 55%, rgba(214,233,255,0.15) 100%);
+      color: #3E7BE0;
+    }
+    .overview-card.blue .tag { color: #3E7BE0; }
+    /* 橙：左深右浅，逐步半透明化 */
+    .overview-card.orange {
+      background: linear-gradient(90deg, rgba(255,154,69,0.50) 0%, rgba(255,201,138,0.34) 55%, rgba(255,228,204,0.15) 100%);
+      color: #F0862E;
+    }
+    .overview-card.orange .tag { color: #F0862E; }
+
+    /* 人员聚合卡：左侧总人数 + 右侧员工/访客 */
+    .people-card {
+      background: linear-gradient(135deg, #DCEBFF 0%, #F6FAFF 100%);
+      border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 12px;
+    }
+    .people-main {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: row; align-items: center; gap: 14px;
+    }
+    /* 左侧扁平化人员图标（与面板蓝调一致，自上而下渐变） */
+    .people-icon {
+      flex-shrink: 0; width: 56px; height: 56px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .people-icon svg { width: 100%; height: 100%; display: block; }
+    .people-text {
+      display: flex; flex-direction: column; gap: 4px; min-width: 0;
+    }
+    .people-main .people-value {
+      font-size: 1.7rem; font-weight: 800; color: #4A8CFF; line-height: 1.1;
+    }
+    .people-main .people-value .unit {
+      font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); margin-left: 2px;
+    }
+    .people-main .people-label {
+      font-size: 0.8125rem; color: var(--text-secondary);
+    }
+    .people-split {
+      width: 1px; align-self: stretch;
+      background: repeating-linear-gradient(to bottom, #E8E8E8 0, #E8E8E8 4px, transparent 4px, transparent 8px);
+    }
+    .people-rows {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .people-row {
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+      font-size: 0.8125rem; color: var(--text-secondary);
+    }
+    .people-row .people-num {
+      font-size: 1rem; font-weight: 700; color: var(--text);
+    }
+
+    /* 园区环境 */
+    .env-gauges {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      margin-bottom: 12px;
+    }
+    .gauge-card {
+      border-radius: var(--radius);
+      padding: 14px 10px 12px; box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .gauge-card.temp {
+      background: linear-gradient(135deg, #EDF5FF 0%, #F8FBFF 100%);
+    }
+    .gauge-card.humidity {
+      background: linear-gradient(135deg, #EDF5FF 0%, #F8FBFF 100%);
+    }
+    .gauge-card .gauge-title {
+      font-size: 0.8125rem; color: var(--text-secondary); margin-top: 8px;
+    }
+    .gauge-card .gauge-title .num { font-size: 0.95rem; font-weight: 700; color: var(--text); margin-right: 3px; }
+    .gauge-card.temp .gauge-title .num { color: #1677FF; }
+    .gauge-card.humidity .gauge-title .num { color: #13C2C2; }
+
+    .env-metrics {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .env-metric-card {
+      background: linear-gradient(135deg, #E6FFFB 0%, #F0FFFE 100%);
+      border-radius: var(--radius); padding: 14px 16px;
+      box-shadow: var(--shadow); display: flex; align-items: center;
+      justify-content: space-between; gap: 10px;
+    }
+    .env-metric-card .env-name {
+      font-size: 1.125rem; font-weight: 700; color: #13C2C2;
+      letter-spacing: 0.5px;
+    }
+    .env-metric-card .env-value-wrap { text-align: right; }
+    .env-metric-card .env-value {
+      font-size: 1.25rem; font-weight: 700; color: var(--text);
+    }
+    .env-metric-card .env-label {
+      font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px;
+    }
+
+    /* 设备环形图图例（紧凑版） */
+    .device-legend { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .device-legend-item {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.8125rem; color: var(--text-secondary);
+    }
+    .device-legend-item .legend-left { display: flex; align-items: center; gap: 8px; }
+    .device-legend-item .val { font-weight: 700; color: var(--text); }
+
+    /* 设备运行统计：顶部指标 + 截图风格图例 */
+    .device-stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      margin-bottom: 16px;
+    }
+    .device-stat-item {
+      background: linear-gradient(135deg, #F6FAFF 0%, #EDF5FF 100%);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .device-stat-item .device-stat-label {
+      font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 6px;
+    }
+    .device-stat-item .device-stat-value {
+      font-size: 1.375rem; font-weight: 700; color: var(--text);
+    }
+    .device-chart-row { margin-top: 4px; justify-content: center; }
+    .device-chart-row .chart-box { max-width: 180px; flex: 0 0 auto; }
+    /* 企业分布领域：外部标签替代右侧图例，截图风环形图 */
+    .domain-row { display: block; }
+    .domain-row .chart-box { width: 100%; max-width: none; }
+    .domain-row .chart-legend { display: none; }
+    .legend-bar {
+      width: 20px; height: 5px; border-radius: 3px; flex-shrink: 0;
+    }
+    .device-legend .legend-left { font-size: 0.8125rem; }
+
+    /* 设备统计：截图风柔和色 + 发光阴影 */
+    .device-legend-item {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.8125rem; color: var(--text-secondary);
+    }
+    .device-legend-item .legend-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%; flex-shrink: 0;
+    }
+    .device-legend-item .val {
+      font-weight: 700; color: var(--text); min-width: 44px;
+    }
+    .device-legend-item .legend-label { flex: 1; }
+
+    /* ===== 图表统一交互层 ===== */
+    .chart-tip { position: fixed; z-index: 9999; display: none; pointer-events: none; max-width: 240px; padding: 8px 10px; box-sizing: border-box; background: rgba(28,32,42,0.94); color: #fff; font-size: 12px; line-height: 1.55; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.22); }
+    .chart-tip .ct-name { font-weight: 600; margin-bottom: 3px; font-size: 12.5px; }
+    .chart-tip .ct-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .chart-tip .ct-row .ct-k { opacity: 0.8; display: inline-flex; align-items: center; gap: 5px; }
+    .chart-tip .ct-row .ct-v { font-weight: 600; }
+    .chart-tip .ct-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .series-grp { transition: opacity .15s; }
+    .legend-item { user-select: none; }
+    .legend-item.toggleable { cursor: pointer; }
+    .legend-item.off { opacity: 0.4; }
+    .legend-item.off .legend-dot { background: #bbb !important; }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="nav-title">综合态势</div>
+      <div class="nav-right"></div>
+    </div>
+
+    <div class="content">
+      <!-- 第一行：运营面积 + 入驻企业 -->
+      <div class="metric-grid">
+        <div class="metric-item overview-card blue">
+          <div class="metric-main">
+            <div class="metric-caption">运营面积</div>
+            <div class="metric-value">12,508<span class="unit">㎡</span></div>
+          </div>
+          <div class="overview-icon" aria-hidden="true">
+            <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gradIconPark" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#4A8CFF"/>
+                  <stop offset="100%" stop-color="#B8D4FF"/>
+                </linearGradient>
+              </defs>
+              <path fill="url(#gradIconPark)" d="M122.5 94.7c19.3-15.9 44-25.1 69-25.4h346.3c7-0.1 14 0.3 20.9 1.4 29.2 4.6 56 21.5 73.2 45.5 14.5 19.9 22.3 44.5 22.4 69.1 0.1 46.7 0 93.4 0 140.1h125.2c14.2-0.3 28.4 2.2 41.7 7.4 22.9 8.8 42.6 25.5 55.5 46.3 8.4 13.6 14 28.9 16.4 44.7 1.8 11.4 1.4 22.9 1.4 34.4 0 150 0.1 300 0 450 4.5 0.3 9.1 0 13.6 0.2 9.8 0.7 18.5 8.5 20.5 18.1 2.1 8.9-1.6 18.9-9.2 24.1-4.2 3.1-9.6 4.5-14.8 4.4h-201V841h42.1c23.4 0.5 46.8-10.3 61.6-28.5 17.4-20.8 23.3-50.6 14.7-76.4-2.7-8.2-6.7-15.9-11.8-22.9-35.6-48.7-71.3-97.4-106.9-146.1-7-9.6-16.3-17.6-26.8-23.2-17-9-37.3-11.4-56-6.8-13.6 3.5-26.3 10.4-36.2 20.4-7 6.7-12.1 15.1-17.9 22.7-32.5 44.4-64.9 88.8-97.4 133.1-9.1 12.4-14.6 27.5-15.4 42.9-1.8 28.2 12.4 56.7 36.2 72.1 12.9 8.4 28.3 12.9 43.6 12.7h42.3v114H68.9c-8.7 0.2-17.4-4.7-21.3-12.6-4.4-8.2-3.2-18.9 2.9-25.9 3.4-4 8.2-6.8 13.3-7.8 5.4-1 10.7-2 16.1-3v-709c-0.1-11.4 0.1-22.9 2.3-34 5.1-26.6 19.5-51 40.3-68m94.4 195.5c-11.3 2.4-19.4 14-17.9 25.4 0.8 8.9 7.3 16.8 15.8 19.5 4.1 1.4 8.5 1.2 12.8 1.2h174.5c4 0 8.2 0.2 12.1-0.8 6.6-1.6 12.3-6.3 15.2-12.5 3.6-7.4 2.9-16.7-1.9-23.4-4.1-6-11.2-9.9-18.5-9.9H226c-3 0-6.1-0.3-9.1 0.5m2.4 131.9c-5.6 0.6-10.9 3.5-14.6 7.8-7 7.7-7.6 20.2-1.7 28.7 4.3 6.3 11.9 10.2 19.5 10.1h185.8c6.2 0 12.3-2.5 16.7-6.9 6.8-6.6 8.7-17.5 4.8-26.1-3.6-8.3-12.4-14.1-21.5-13.7-63 0.1-126-0.2-189 0.1m0.2 132.3c-7.5 0.8-14.4 5.5-17.9 12.2-4.1 7.7-3.5 17.7 1.7 24.7 4.3 6.1 11.7 9.7 19.2 9.7h181.3c5 0.1 10.1 0 14.7-2.3 9.5-4.3 15.1-15.7 12.7-25.9-1.9-10.3-11.7-18.5-22.1-18.5-63.2 0.1-126.4-0.1-189.6 0.1m-3.4 133c-4.1 1.1-7.8 3.4-10.8 6.4-7.6 7.7-8.5 21-2.1 29.7 4.3 6.2 11.8 9.9 19.3 9.8h185.7c8.5 0.1 17-4.9 20.8-12.5 3.9-7.3 3.5-16.6-1-23.5-3.4-5.3-9.1-9.2-15.4-10.3-2.9-0.6-5.8-0.3-8.8-0.3H221.6c-1.8-0.1-3.7 0.2-5.5 0.7z"/>
+              <path fill="url(#gradIconPark)" d="M613.8 594.5c4.6-6.3 11.4-10.9 19.1-12.5 10.3-2.3 21.6 0.8 29.1 8.2 3.4 3.3 5.9 7.4 8.7 11.1 34 46.5 68.1 93 102.1 139.6 5.5 7.4 7.7 17.2 5.8 26.2-2.1 10.4-9.1 19.9-18.9 24.3-4.7 2.1-9.8 2.9-14.9 2.7H680c-9 0.1-17.7 5.7-21.1 14.1-2.3 5-2 10.5-1.9 15.9v130.6h-34.8V821.5c0.1-4.1 0.1-8.4-1.5-12.3-3.2-9-12.3-15.2-21.8-15.2h-66.5c-7.8 0-15.6-3-21.2-8.4-8.8-8-13-20.9-10.3-32.5 1-4.6 3.1-8.9 5.9-12.6 35.8-48.6 71.4-97.3 107-146z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="metric-item overview-card orange">
+          <div class="metric-main">
+            <div class="metric-caption">入驻企业</div>
+            <div class="metric-value">326<span class="unit">家</span></div>
+          </div>
+          <div class="overview-icon" aria-hidden="true">
+            <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gradIconEnterprise" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#FF9A45"/>
+                  <stop offset="100%" stop-color="#FFD9A8"/>
+                </linearGradient>
+              </defs>
+              <path fill="url(#gradIconEnterprise)" d="M928 832 896 832 896 384c0-70.4-57.6-128-128-128L576 256l0 544C576 817.92 561.92 832 544 832S512 817.92 512 800L512 192c0-70.4-57.6-128-128-128L192 64C121.6 64 64 121.6 64 192l0 640L32 832C14.08 832 0 846.08 0 864 0 881.92 14.08 896 32 896l896 0c17.92 0 32-14.08 32-32C960 846.08 945.92 832 928 832zM352 704l-128 0C206.08 704 192 689.92 192 672S206.08 640 224 640l128 0C369.92 640 384 654.08 384 672S369.92 704 352 704zM352 512l-128 0C206.08 512 192 497.92 192 480 192 462.08 206.08 448 224 448l128 0C369.92 448 384 462.08 384 480 384 497.92 369.92 512 352 512zM352 320l-128 0C206.08 320 192 305.92 192 288 192 270.08 206.08 256 224 256l128 0C369.92 256 384 270.08 384 288 384 305.92 369.92 320 352 320zM800 704l-128 0c-17.92 0-32-14.08-32-32s14.08-32 32-32l128 0c17.92 0 32 14.08 32 32S817.92 704 800 704zM800 512l-128 0C654.08 512 640 497.92 640 480 640 462.08 654.08 448 672 448l128 0C817.92 448 832 462.08 832 480 832 497.92 817.92 512 800 512z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第二行：人员聚合卡 -->
+      <div class="people-card">
+        <div class="people-main">
+          <div class="people-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <defs>
+                <linearGradient id="gradIconPeople" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4A8CFF"/>
+                  <stop offset="100%" stop-color="#B8D4FF"/>
+                </linearGradient>
+              </defs>
+              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="url(#gradIconPeople)"/>
+            </svg>
+          </div>
+          <div class="people-text">
+            <div class="people-value">12,860</div>
+            <div class="people-label">园区总人数</div>
+          </div>
+        </div>
+        <div class="people-split"></div>
+        <div class="people-rows">
+          <div class="people-row"><span>员工</span><span class="people-num">11,320</span></div>
+          <div class="people-row"><span>访客</span><span class="people-num">1,540</span></div>
+        </div>
+      </div>
+
+      <!-- 园区环境 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">园区环境</div>
+        </div>
+        <div class="env-gauges">
+          <div class="gauge-card temp">
+            <div id="gaugeTemp"></div>
+            <div class="gauge-title"><span class="num" id="tempValue">--</span>℃ 园区温度</div>
+          </div>
+          <div class="gauge-card humidity">
+            <div id="gaugeHumidity"></div>
+            <div class="gauge-title"><span class="num" id="humidityValue">--</span>% 园区湿度</div>
+          </div>
+        </div>
+        <div class="env-metrics">
+          <div class="env-metric-card">
+            <div class="env-name">CO²</div>
+            <div class="env-value-wrap">
+              <div class="env-value" id="ppmValue">--</div>
+              <div class="env-label">浓度PPM</div>
+            </div>
+          </div>
+          <div class="env-metric-card">
+            <div class="env-name">Tvoc</div>
+            <div class="env-value-wrap">
+              <div class="env-value" id="ppbValue">--</div>
+              <div class="env-label">浓度PPB</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 园区设备运行统计 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">园区设备运行统计</div>
+        </div>
+        <div class="device-stats">
+          <div class="device-stat-item">
+            <div class="device-stat-label">设备总数</div>
+            <div class="device-stat-value">3,420</div>
+          </div>
+          <div class="device-stat-item">
+            <div class="device-stat-label">故障率</div>
+            <div class="device-stat-value">0.58%</div>
+          </div>
+        </div>
+        <div class="donut-row device-chart-row">
+          <div class="chart-box"><div id="chartDevice"></div></div>
+          <div class="device-legend" id="legendDevice"></div>
+        </div>
+      </div>
+
+      <!-- 企业分布领域 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">企业分布领域统计分析</div>
+        </div>
+        <div class="donut-row domain-row">
+          <div class="chart-box"><div id="chartDomain"></div></div>
+          <div class="chart-legend" id="legendDomain"></div>
+        </div>
+      </div>
+
+      <!-- 用水变化趋势 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">园区用水变化趋势（近12个月）</div>
+          <div class="chart-legend"><div class="legend-item"><span class="legend-dot" style="background:#22D3EE;"></span>用水量(万吨)</div></div>
+        </div>
+        <div class="chart-box"><div id="chartWater"></div></div>
+      </div>
+
+      <!-- 用电变化趋势 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">园区用电变化趋势（近12个月）</div>
+          <div class="chart-legend"><div class="legend-item"><span class="legend-dot" style="background:#22D3EE;"></span>用电量(万度)</div></div>
+        </div>
+        <div class="chart-box"><div id="chartPower"></div></div>
+      </div>
+
+      <!-- 园区环境面板已移动到园区总人数下方 -->
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==================== 图表统一交互层（共享） ====================
+    (function(){
+      var tip=document.getElementById('chartTip');
+      if(!tip){ tip=document.createElement('div'); tip.id='chartTip'; tip.className='chart-tip'; document.body.appendChild(tip); }
+      window.fmtNum=function(v){ if(typeof v!=='number') return v; return v.toLocaleString(undefined,{maximumFractionDigits:2}); };
+      function escAttr(str){ return String(str).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      window.__ctipHtml=function(name, rows){
+        var h='<div class="ct-name">'+escAttr(name)+'</div>';
+        (rows||[]).forEach(function(r){ h+='<div class="ct-row"><span class="ct-k">'+(r.color?'<span class="ct-dot" style="background:'+r.color+'"></span>':'')+escAttr(r.k)+'</span><span class="ct-v">'+escAttr(r.v)+'</span></div>'; });
+        return h;
+      };
+      window.__ctip=function(html, x, y){ tip.innerHTML=html; tip.style.display='block'; var tw=tip.offsetWidth, th=tip.offsetHeight; var nx=x+14, ny=y+14; if(nx+tw>window.innerWidth-8) nx=x-tw-14; if(ny+th>window.innerHeight-8) ny=y-th-14; tip.style.left=nx+'px'; tip.style.top=ny+'px'; };
+      window.__ctipHide=function(){ tip.style.display='none'; };
+      window.__bindTips=function(elId){ var el=document.getElementById(elId); if(!el) return; var svg=el.querySelector('svg'); if(!svg) return; svg.querySelectorAll('[data-tip]').forEach(function(node){ node.style.cursor='pointer'; node.addEventListener('mousemove', function(e){ window.__ctip(node.getAttribute('data-tip'), e.clientX, e.clientY); }); node.addEventListener('mouseleave', function(){ window.__ctipHide(); }); }); };
+      window.__bindLegend=function(elId, legendEl){ if(!legendEl) return; legendEl.querySelectorAll('.legend-item[data-series]').forEach(function(item){ item.classList.add('toggleable'); item.addEventListener('click', function(){ var key=item.getAttribute('data-series'); var el=document.getElementById(elId); if(!el) return; var grp=el.querySelector('g[data-series="'+key+'"]'); var off=item.classList.toggle('off'); if(grp){ grp.style.display=off?'none':''; } window.__ctipHide(); }); }); };
+      window.__toggleDonut=function(elId, label){ var el=document.getElementById(elId); if(!el||!el.__donutData) return; el.__donutHidden[label]=!el.__donutHidden[label]; svgDonut(elId, el.__donutData, el.__donutOpt); window.__bindTips(elId); };
+      window.__bindDonutLegend=function(elId, legendEl){ if(!legendEl) return; legendEl.querySelectorAll('.legend-item[data-donut]').forEach(function(item){ item.classList.add('toggleable'); item.addEventListener('click', function(){ var key=item.getAttribute('data-donut'); var lbl=item.getAttribute('data-label'); window.__toggleDonut(key, lbl); var el=document.getElementById(key); item.classList.toggle('off', !!(el&&el.__donutHidden&&el.__donutHidden[lbl])); window.__ctipHide(); }); }); };
+    })();
+
+    // ==================== 公共工具 ====================
+    function showToast(msg){ var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},2000); }
+    function getParam(name){ var s=window.location.search; if(!s) return ''; var m=new RegExp('[?&]'+name+'=([^&#]*)').exec(s); return m?decodeURIComponent(m[1]):''; }
+
+    // ==================== 内联 SVG 图表库（无外部依赖） ====================
+    function smoothPath(pts){
+      if(pts.length<2) return '';
+      if(pts.length===2) return 'M'+pts[0].x+','+pts[0].y+' L'+pts[1].x+','+pts[1].y;
+      var d='M'+pts[0].x+','+pts[0].y;
+      for(var i=0;i<pts.length-1;i++){
+        var p0=pts[i-1]||pts[i], p1=pts[i], p2=pts[i+1], p3=pts[i+2]||p2;
+        var cp1x=p1.x+(p2.x-p0.x)/6, cp1y=p1.y+(p2.y-p0.y)/6;
+        var cp2x=p2.x-(p3.x-p1.x)/6, cp2y=p2.y-(p3.y-p1.y)/6;
+        d+=' C'+cp1x+','+cp1y+' '+cp2x+','+cp2y+' '+p2.x+','+p2.y;
+      }
+      return d;
+    }
+    function svgLine(elId, labels, series, opt){
+      opt=opt||{}; var el=document.getElementById(elId); if(!el) return;
+      var W=Math.max(280, Math.min((el.clientWidth || 320), 760));
+      var H=Math.round(Math.min(Math.max(W * 0.56, 170), 320));
+      var L=34,R=12,T=14,B=26,iw=W-L-R,ih=H-T-B;
+      var fs=10;
+      var lw=Math.max(1.4, fs*0.16);
+      var all=[]; series.forEach(function(s){ s.data.forEach(function(v){ all.push(v); }); });
+      var max=Math.max.apply(null, all.concat([1])), min=0; if(max===min) max=min+1;
+      var n=labels.length;
+      function X(i){ return L+(n<=1?iw/2:iw*i/(n-1)); }
+      function Y(v){ return T+ih-(v-min)/(max-min)*ih; }
+      var areaGradId='areaGrad-'+elId;
+      var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;">';
+      // 浅灰水平网格
+      for(var g=0; g<=4; g++){ var gy=T+ih*g/4; s+='<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="#F0F2F5" stroke-width="1"/>'; }
+      labels.forEach(function(lb,i){ if(n>7&&i%2!==0&&i!==n-1) return; s+='<text x="'+X(i)+'" y="'+(H-8)+'" font-size="'+fs+'" fill="#8A94A6" text-anchor="middle">'+lb+'</text>'; });
+      series.forEach(function(se){
+        var key=se.name||'s';
+        var color=se.color||'#1677FF';
+        var pts=se.data.map(function(v,i){ return {x:X(i), y:Y(v)}; });
+        var lineD=opt.smooth?smoothPath(pts):('M'+pts.map(function(p){ return p.x+','+p.y; }).join(' L'));
+        s+='<g class="series-grp" data-series="'+key+'">';
+        // 截图风格：渐变面积填充
+        if(opt.area!==false){
+          var gradId=areaGradId+'-'+key.replace(/\s+/g,'-');
+          s+='<defs>';
+          s+='<linearGradient id="'+gradId+'" x1="0" y1="0" x2="0" y2="1">'+
+              '<stop offset="0%" stop-color="'+color+'" stop-opacity="0.35"/>'+
+              '<stop offset="100%" stop-color="'+color+'" stop-opacity="0.02"/>'+
+              '</linearGradient>';
+          s+='</defs>';
+          var areaD=lineD+' L'+pts[pts.length-1].x+','+(T+ih)+' L'+pts[0].x+','+(T+ih)+' Z';
+          s+='<path d="'+areaD+'" fill="url(#'+gradId+')" stroke="none"/>';
+        }
+        s+='<path d="'+lineD+'" fill="none" stroke="'+color+'" stroke-width="'+lw+'" stroke-linejoin="round" stroke-linecap="round"/>';
+        se.data.forEach(function(v,i){
+          var tip=window.__ctipHtml(key, [{color:color, k:labels[i], v:fmtNum(v)+(se.unit||'')}]);
+          // 截图风格数据点：白底 + 彩色描边
+          s+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="3" fill="#fff" stroke="'+color+'" stroke-width="1.5" data-tip=\''+tip+'\'/>';
+          s+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="12" fill="transparent" data-tip=\''+tip+'\'/>';
+        });
+        s+='</g>';
+      });
+      s+='</svg>'; el.innerHTML=s;
+    }
+    function svgDonut(elId, data, opt){
+      opt=opt||{}; var el=document.getElementById(elId); if(!el) return;
+      el.__donutOpt=opt; el.__donutData=data; if(!el.__donutHidden) el.__donutHidden={};
+      var dlist=data.filter(function(d){ return !el.__donutHidden[d.label]; });
+      var hasLabels=opt.externalLabels===true;
+      var soft=opt.softShadow===true;
+      var total=dlist.reduce(function(a,b){ return a+b.value; },0)||1;
+      var cfs=14, sfs=10, gap=(opt.gap!=null?opt.gap:(hasLabels?2.5:0));
+      var cx,cy,r,sw,viewBox;
+      if(hasLabels){
+        // 固定 viewBox：给外部标签预留充足空间，避免标签被截断
+        viewBox='0 0 340 240'; cx=150; cy=120; r=60; sw=18;
+      }else{
+        var size=Math.max(120, Math.min(Math.round((el.clientWidth || 150) * 0.7), 180));
+        cx=size/2; cy=size/2; r=size/2-12; sw=Math.max(12, size*0.12);
+        viewBox='0 0 '+size+' '+size;
+      }
+      var s='<svg viewBox="'+viewBox+'" width="100%" style="display:block;margin:0 auto;'+(hasLabels?'max-width:360px;':'')+'">';
+      if(soft){
+        s+='<defs>';
+        dlist.forEach(function(d, i){
+          s+='<filter id="devGlow-'+elId+'-'+i+'" x="-50%" y="-50%" width="200%" height="200%">'+
+              '<feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/>'+
+              '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>'+
+              '</filter>';
+        });
+        s+='</defs>';
+      }
+      var off=0, C=2*Math.PI*r;
+      var labelInfos=[];
+      // 浅灰背景轨道（启用外部标签时增强截图感）
+      if(hasLabels){
+        s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#F0F2F5" stroke-width="'+sw+'"/>';
+      }
+      dlist.forEach(function(d, i){
+        var len=d.value/total*C;
+        var drawLen=Math.max(0.5, len-gap);
+        var pct=(d.value/total*100).toFixed(1);
+        var tip=window.__ctipHtml(d.label, [{k:'数值', v:fmtNum(d.value)},{k:'占比', v:pct+'%'}]);
+        var filter=soft?' filter="url(#devGlow-'+elId+'-'+i+')"':'';
+        s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+(d.color||'#1677FF')+'" stroke-width="'+sw+'" stroke-dasharray="'+drawLen+' '+C+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 '+cx+' '+cy+')"'+filter+' data-tip=\''+tip+'\' style="cursor:pointer;"/>';
+        var midAngle=(-90*Math.PI/180)+(off+len/2)/r;
+        labelInfos.push({d:d, pct:pct, midAngle:midAngle, color:d.color||'#1677FF'});
+        off+=len;
+      });
+      if(opt.center!=null){ s+='<text x="'+cx+'" y="'+(cy-2)+'" font-size="'+cfs+'" fill="#3A4252" text-anchor="middle" font-weight="600">'+opt.center+'</text>'; }
+      if(opt.centerSub){ s+='<text x="'+cx+'" y="'+(cy+16)+'" font-size="'+sfs+'" fill="#8A94A6" text-anchor="middle">'+opt.centerSub+'</text>'; }
+      // 外部标签 + 引线（ screenshot 风格：数字在上、名称在下，同色系引线 + 端点圆点）
+      if(hasLabels){
+        labelInfos.forEach(function(info){
+          var angle=info.midAngle;
+          var cos=Math.cos(angle), sin=Math.sin(angle);
+          var x1=cx+(r+sw/2)*cos;
+          var y1=cy+(r+sw/2)*sin;
+          var x2=cx+(r+sw/2+14)*cos;
+          var y2=cy+(r+sw/2+14)*sin;
+          var isRight=cos>=0;
+          var elbow=24;
+          var x3=isRight?x2+elbow:x2-elbow;
+          var anchor=isRight?'start':'end';
+          var tx=isRight?x3+4:x3-4;
+          s+='<polyline points="'+fmtNum(x1)+','+fmtNum(y1)+' '+fmtNum(x2)+','+fmtNum(y2)+' '+fmtNum(x3)+','+fmtNum(y2)+'" fill="none" stroke="'+info.color+'" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>';
+          s+='<circle cx="'+fmtNum(x1)+'" cy="'+fmtNum(y1)+'" r="2.5" fill="'+info.color+'"/>';
+          s+='<text x="'+tx+'" y="'+(y2-4)+'" font-size="12" fill="#3A4252" font-weight="700" text-anchor="'+anchor+'">'+fmtNum(info.d.value)+'</text>';
+          s+='<text x="'+tx+'" y="'+(y2+10)+'" font-size="10" fill="#8A94A6" text-anchor="'+anchor+'">'+info.d.label+'</text>';
+        });
+      }
+      s+='</svg>'; el.innerHTML=s;
+    }
+    function svgGauge(elId, opt){
+      opt=opt||{}; var el=document.getElementById(elId); if(!el) return;
+      var W=160,H=100,cx=80,cy=80,r=58;
+      var min=opt.min||0, max=opt.max||100, val=Math.max(min, Math.min(max, opt.value==null?min:opt.value));
+      var pct=(max===min)?0:(val-min)/(max-min);
+      var startAngle=180, endAngle=360, sweep=180;
+      var valAngle=startAngle+pct*sweep;
+      var color=opt.color||'#1677FF';
+      function rad(deg){ return deg*Math.PI/180; }
+      function xy(deg, radius){ return {x: cx+radius*Math.cos(rad(deg)), y: cy+radius*Math.sin(rad(deg))}; }
+      function arcPath(start, end, radius, large){
+        var a=xy(start, radius), b=xy(end, radius);
+        return 'M '+a.x+' '+a.y+' A '+radius+' '+radius+' 0 '+(large?1:0)+' 1 '+b.x+' '+b.y;
+      }
+      var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:200px;display:block;margin:0 auto;">';
+      // 背景轨道
+      s+='<path d="'+arcPath(startAngle,endAngle,r,1)+'" fill="none" stroke="#E8ECF2" stroke-width="10" stroke-linecap="round"/>';
+      // 刻度
+      for(var i=0;i<=5;i++){
+        var ang=startAngle+i*sweep/5;
+        var p1=xy(ang, r-12), p2=xy(ang, r-8);
+        s+='<line x1="'+p1.x+'" y1="'+p1.y+'" x2="'+p2.x+'" y2="'+p2.y+'" stroke="#B0B8C8" stroke-width="1.5"/>';
+        var t=xy(ang, r-20);
+        var tval=Math.round(min+i*(max-min)/5);
+        s+='<text x="'+t.x+'" y="'+t.y+'" font-size="10" fill="#8A94A6" text-anchor="middle" dominant-baseline="middle">'+tval+'</text>';
+      }
+      // 数值填充弧（严格按量程比例绘制，终点与指针/数值同步）
+      if(pct>0){
+        var sweepAngle=pct*sweep;
+        var gtip=window.__ctipHtml(opt.name||'', [{color:color, k:'当前值', v:fmtNum(val)+(opt.unit||'')}]);
+        s+='<path d="'+arcPath(startAngle,valAngle,r,sweepAngle>180)+'" fill="none" stroke="'+color+'" stroke-width="10" stroke-linecap="round" data-tip=\''+gtip+'\' style="cursor:pointer;"/>';
+      }
+      // 指针：指向与填充弧终点同一角度，末端贴近弧面
+      var tip=xy(valAngle, r-2);
+      s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+tip.x+'" y2="'+tip.y+'" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round"/>';
+      // 中心轴点（弱化，避免被误认为装饰块）
+      s+='<circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#fff" stroke="'+color+'" stroke-width="1.5"/>';
+      s+='</svg>';
+      el.innerHTML=s;
+    }
+
+    // ==================== 渲染数据 ====================
+    var months=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    var waterData=[82,76,88,93,101,118,135,142,121,108,95,86];
+    var powerData=[210,198,225,240,268,295,330,348,302,276,248,230];
+    var domainData=[
+      {label:'新一代信息技术', value:98, color:'#34D399'},
+      {label:'智能制造', value:72, color:'#4A8CFF'},
+      {label:'生物医药', value:64, color:'#FF6B6B'},
+      {label:'现代服务业', value:56, color:'#FFAB40'},
+      {label:'其他', value:36, color:'#FFD166'}
+    ];
+    var deviceData=[
+      {label:'在线设备', value:2620, color:'#6B8CFF'},
+      {label:'离线设备', value:560, color:'#FFAB40'},
+      {label:'故障设备', value:240, color:'#5BE7C4'}
+    ];
+    var envData={ temp:23, humidity:58, ppm:420, ppb:180 };
+
+    function renderCharts(){
+      svgLine('chartWater', months, [{name:'用水', color:'#22D3EE', data:waterData}], {smooth:true, area:true});
+      svgLine('chartPower', months, [{name:'用电', color:'#22D3EE', data:powerData}], {smooth:true, area:true});
+
+      var totalDomain=domainData.reduce(function(a,b){ return a+b.value; },0);
+      svgDonut('chartDomain', domainData, {center:'326', centerSub:'家企业', externalLabels:true});
+      var legendHtml='';
+      domainData.forEach(function(d){
+        legendHtml+='<div class="legend-item" data-donut="chartDomain" data-label="'+d.label+'"><span class="legend-dot" style="background:'+d.color+';"></span>'+d.label+'<span class="val">'+d.value+'家</span></div>';
+      });
+      document.getElementById('legendDomain').innerHTML=legendHtml;
+
+      var totalDevice=deviceData.reduce(function(a,b){ return a+b.value; },0);
+      var failureRate=totalDevice?((deviceData[2].value/totalDevice)*100).toFixed(2):'0.00';
+      svgDonut('chartDevice', deviceData, {center:''+(totalDevice||20), centerSub:'总数', softShadow:true});
+      var deviceLegendHtml='';
+      deviceData.forEach(function(d){
+        var pct=totalDevice?((d.value/totalDevice)*100).toFixed(2)+'%':'0%';
+        deviceLegendHtml+='<div class="device-legend-item legend-item" data-donut="chartDevice" data-label="'+d.label+'"><span class="legend-dot" style="background:'+d.color+';"></span><span class="val">'+pct+'</span><span class="legend-label">'+d.label+'</span></div>';
+      });
+      document.getElementById('legendDevice').innerHTML=deviceLegendHtml;
+      // 同步顶部指标
+      var statValues=document.querySelectorAll('.device-stat-value');
+      if(statValues.length>=2){ statValues[0].textContent=totalDevice.toLocaleString(); statValues[1].textContent=failureRate+'%'; }
+
+      svgGauge('gaugeTemp', {min:0, max:40, value:envData.temp, color:'#1677FF', name:'温度', unit:'℃'});
+      svgGauge('gaugeHumidity', {min:0, max:100, value:envData.humidity, color:'#13C2C2', name:'湿度', unit:'%'});
+      document.getElementById('tempValue').textContent=envData.temp;
+      document.getElementById('humidityValue').textContent=envData.humidity;
+      document.getElementById('ppmValue').textContent=envData.ppm;
+      document.getElementById('ppbValue').textContent=envData.ppb;
+
+      window.__bindTips('chartWater');
+      window.__bindTips('chartPower');
+      window.__bindTips('chartDomain');
+      window.__bindTips('chartDevice');
+      window.__bindTips('gaugeTemp');
+      window.__bindTips('gaugeHumidity');
+    }
+    renderCharts();
+    window.__bindDonutLegend('chartDomain', document.getElementById('legendDomain'));
+    window.__bindDonutLegend('chartDevice', document.getElementById('legendDevice'));
+    var _rt; window.addEventListener('resize', function(){ clearTimeout(_rt); _rt = setTimeout(renderCharts, 150); });
+  </script>
+    <!-- ============ 底部 TabBar ============ -->
+    <div class="tab-bar">
+      <div class="tab-item" onclick="goTo('home.html')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>首页</span>
+      </div>
+      <div class="tab-item" onclick="goTo('profile.html')">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+        <span>我的</span>
+      </div>
+    </div>
+
+  <script>
+    function goTo(url){ window.location.href=url; }
+  </script>
+  <script src="park-switch.js"></script>
+</body>
+</html>

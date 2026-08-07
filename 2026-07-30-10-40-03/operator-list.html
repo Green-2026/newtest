@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>园区运营商管理 - 智慧微园区</title>
+  <style>
+    /* 页面布局：顶部 fixed nav 占位，body 底部预留 tab-bar */
+    body { padding-top: calc(56px + var(--safe-top)) }
+
+    /* 搜索区：单行紧凑，检索框占满宽度 */
+    .search-section {
+      position: sticky; top: calc(56px + var(--safe-top)); z-index: 90;
+      background: var(--bg);
+      padding: 12px var(--edge-x) 14px;
+    }
+    .search-bar {
+      display: flex; align-items: center; gap: 10px;
+    }
+    /* 关键字检索项自适应剩余宽度（覆盖 common.css 的 width:100%，避免不随页面宽度变化） */
+    .search-bar .lv-search-bar { flex: 1 1 auto; min-width: 0; width: auto; }
+    /* 省市区检索项，与关键字并列显示 */
+    .lv-search-bar.region { flex: 0 0 38%; min-width: 0; }
+    .lv-search-bar.region input { font-size: 0.875rem; }
+
+    /* 快捷状态 pills（全部/启用/停用） */
+    .lv-pill {
+      transition: all 0.2s;
+    }
+    .lv-pill:active { transform: scale(0.96); }
+
+    /* 列表：复用 common.css 的 .card / .oc- 体系，与 park-list 风格统一 */
+    .lv-content { padding: 12px var(--edge-x) 120px; }
+    .card-wrap { position: relative; margin-bottom: 12px; overflow: hidden; border-radius: 14px; contain: layout paint; }
+    /* 左滑拖拽时关闭过渡并提升合成层，避免每帧重排导致跟手卡顿 */
+    .oc-cell-text { flex: 1; min-width: 0; word-break: break-all; }
+
+    /* 已移除左滑编辑/删除按钮效果，隐藏该区域（编辑/删除仍由卡片底部按钮栏提供） */
+    .card-actions { display: none; }
+
+    /* 下拉刷新指示器 */
+    .refresh-indicator {
+      height: 0; overflow: hidden; text-align: center; color: var(--text-muted); font-size: 0.8125rem;
+      transition: height 0.2s; display: flex; align-items: center; justify-content: center;
+    }
+    .refresh-indicator.active { height: 50px; }
+
+    /* 悬浮新建按钮（FAB） */
+    .fab {
+      position: fixed; right: 20px; bottom: calc(var(--tab-height) + var(--safe-bottom) + 20px); z-index: 110;
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary-light), var(--primary));
+      color: #fff; border: none; box-shadow: 0 6px 20px rgba(22, 119, 255,0.35);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .fab:active { transform: scale(0.92); box-shadow: 0 3px 10px rgba(22, 119, 255,0.4); }
+    .fab svg { width: 24px; height: 24px; fill: #fff; }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <!-- 顶部导航 -->
+    <div class="nav-bar">
+      <div class="nav-back" onclick="goBack()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="nav-title">园区运营商管理</div>
+      <div class="nav-right"></div>
+    </div>
+
+    <!-- 搜索筛选 -->
+    <div class="search-section">
+      <div class="search-bar">
+        <div class="lv-search-bar region" onclick="openRegionPicker()">
+          <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          <input type="text" id="region" placeholder="省/市/区" readonly>
+          <svg class="region-arrow" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div class="lv-search-bar">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" class="search-input" id="keyword" placeholder="请输入运营商名称" value="">
+        </div>
+      </div>
+      <div class="lv-filter-pills" id="quickFilters">
+        <div class="lv-pill active" data-filter="all" onclick="quickFilter('all')">全部</div>
+        <div class="lv-pill" data-filter="enabled" onclick="quickFilter('enabled')">启用</div>
+        <div class="lv-pill" data-filter="disabled" onclick="quickFilter('disabled')">停用</div>
+      </div>
+    </div>
+
+    <!-- 下拉刷新指示 -->
+    <div class="refresh-indicator" id="refreshIndicator"><span class="spinner"></span> 正在刷新...</div>
+
+    <!-- 列表 -->
+    <div class="lv-content" id="listContainer">
+      <!-- 动态渲染 -->
+    </div>
+    <div class="load-more" id="loadMore" style="display:none;"></div>
+
+    <!-- 悬浮新建 -->
+    <button class="fab" onclick="goAdd()" aria-label="新增运营商">
+      <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>
+    </button>
+
+    <!-- 确认弹窗 -->
+    <div class="modal-mask" id="confirmModal">
+      <div class="modal-body">
+        <div class="modal-title" id="modalTitle">确认删除</div>
+        <div class="modal-msg" id="modalMsg">确定删除该运营商？删除后不可恢复。</div>
+        <div class="modal-btns">
+          <button class="modal-cancel" onclick="closeModal()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>取消</button>
+          <button class="modal-ok danger" id="modalOk"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>确定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结果提示条 -->
+    <div class="result-bar" id="resultBar">
+      <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+      <span id="resultText"></span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==================== 常量与工具函数 ====================
+    var PAGE_KEY = 'operatorListState'; // 列表状态缓存键
+    var LS_DATA_KEY = 'operatorMockData';
+    var DATA_VERSION = 'v3';
+
+    // 省市区数据源（精简常用地区，满足演示与筛选）
+    var REGION_DATA = [
+      { name: '北京', cities: [{ name: '北京市', districts: ['东城区','西城区','朝阳区','海淀区','丰台区','石景山区','门头沟区','房山区','通州区','顺义区','昌平区','大兴区','怀柔区','平谷区','密云区','延庆区'] }] },
+      { name: '天津', cities: [{ name: '天津市', districts: ['和平区','河东区','河西区','南开区','河北区','红桥区','东丽区','西青区','津南区','北辰区','武清区','宝坻区','滨海新区','宁河区','静海区','蓟州区','东城区'] }] },
+      { name: '河北', cities: [{ name: '石家庄市', districts: ['长安区','桥西区','新华区','裕华区','井陉矿区','藁城区','鹿泉区','栾城区'] }] },
+      { name: '山西', cities: [{ name: '太原市', districts: ['小店区','迎泽区','杏花岭区','尖草坪区','万柏林区','晋源区'] }] },
+      { name: '内蒙古', cities: [{ name: '呼和浩特市', districts: ['新城区','回民区','玉泉区','赛罕区'] }] },
+      { name: '辽宁', cities: [{ name: '沈阳市', districts: ['和平区','沈河区','大东区','皇姑区','铁西区','苏家屯区','浑南区','沈北新区','于洪区','辽中区'] }] },
+      { name: '吉林', cities: [{ name: '长春市', districts: ['南关区','宽城区','朝阳区','二道区','绿园区','双阳区','九台区'] }] },
+      { name: '黑龙江', cities: [{ name: '哈尔滨市', districts: ['道里区','南岗区','道外区','平房区','松北区','香坊区','呼兰区','阿城区','双城区'] }] },
+      { name: '上海', cities: [{ name: '上海市', districts: ['黄浦区','徐汇区','长宁区','静安区','普陀区','虹口区','杨浦区','闵行区','宝山区','嘉定区','浦东新区','金山区','松江区','青浦区','奉贤区','崇明区'] }] },
+      { name: '江苏', cities: [{ name: '南京市', districts: ['玄武区','秦淮区','建邺区','鼓楼区','浦口区','栖霞区','雨花台区','江宁区','六合区'] }, { name: '苏州市', districts: ['虎丘区','吴中区','相城区','姑苏区','吴江区','常熟市','张家港市','昆山市','太仓市'] }] },
+      { name: '浙江', cities: [{ name: '杭州市', districts: ['上城区','拱墅区','西湖区','滨江区','萧山区','余杭区','富阳区','临安区','桐庐县','淳安县','建德市'] }, { name: '宁波市', districts: ['海曙区','江北区','北仑区','镇海区','鄞州区','奉化区','余姚市','慈溪市','象山县','宁海县'] }] },
+      { name: '安徽', cities: [{ name: '合肥市', districts: ['瑶海区','庐阳区','蜀山区','包河区','长丰县','肥东县','肥西县','庐江县','巢湖市'] }] },
+      { name: '福建', cities: [{ name: '福州市', districts: ['鼓楼区','台江区','仓山区','马尾区','晋安区','长乐区','闽侯县','连江县','罗源县','闽清县'] }, { name: '厦门市', districts: ['思明区','海沧区','湖里区','集美区','同安区','翔安区'] }] },
+      { name: '江西', cities: [{ name: '南昌市', districts: ['东湖区','西湖区','青云谱区','青山湖区','新建区','红谷滩区','南昌县','安义县','进贤县'] }] },
+      { name: '山东', cities: [{ name: '济南市', districts: ['历下区','市中区','槐荫区','天桥区','历城区','长清区','章丘区','济阳区','莱芜区','钢城区'] }, { name: '青岛市', districts: ['市南区','市北区','黄岛区','崂山区','李沧区','城阳区','即墨区','胶州市','平度市','莱西市'] }] },
+      { name: '河南', cities: [{ name: '郑州市', districts: ['中原区','二七区','管城回族区','金水区','上街区','惠济区','中牟县','巩义市','荥阳市','新密市','新郑市','登封市'] }] },
+      { name: '湖北', cities: [{ name: '武汉市', districts: ['江岸区','江汉区','硚口区','汉阳区','武昌区','青山区','洪山区','东西湖区','汉南区','蔡甸区','江夏区','黄陂区','新洲区'] }] },
+      { name: '湖南', cities: [{ name: '长沙市', districts: ['芙蓉区','天心区','岳麓区','开福区','雨花区','望城区','长沙县','浏阳市','宁乡市'] }, { name: '株洲市', districts: ['荷塘区','芦淞区','石峰区','天元区'] }, { name: '湘潭市', districts: ['雨湖区','岳塘区','湘潭县','湘乡市','韶山市'] }] },
+      { name: '广东', cities: [{ name: '广州市', districts: ['越秀区','荔湾区','海珠区','天河区','白云区','黄埔区','番禺区','花都区','南沙区','从化区','增城区'] }, { name: '深圳市', districts: ['罗湖区','福田区','南山区','宝安区','龙岗区','盐田区','龙华区','坪山区','光明区'] }] },
+      { name: '广西', cities: [{ name: '南宁市', districts: ['兴宁区','青秀区','江南区','西乡塘区','良庆区','邕宁区','武鸣区','隆安县','马山县','上林县','宾阳县','横州市'] }] },
+      { name: '海南', cities: [{ name: '海口市', districts: ['秀英区','龙华区','琼山区','美兰区'] }] },
+      { name: '重庆', cities: [{ name: '重庆市', districts: ['万州区','涪陵区','渝中区','大渡口区','江北区','沙坪坝区','九龙坡区','南岸区','北碚区','渝北区','巴南区','黔江区','长寿区','江津区','合川区','永川区','南川区','璧山区','铜梁区','潼南区','荣昌区','开州区','梁平区','武隆区'] }] },
+      { name: '四川', cities: [{ name: '成都市', districts: ['锦江区','青羊区','金牛区','武侯区','成华区','龙泉驿区','青白江区','新都区','温江区','双流区','郫都区','新津区','金堂县','大邑县','蒲江县','都江堰市','彭州市','邛崃市','崇州市','简阳市'] }] },
+      { name: '贵州', cities: [{ name: '贵阳市', districts: ['南明区','云岩区','花溪区','乌当区','白云区','观山湖区','开阳县','息烽县','修文县','清镇市'] }] },
+      { name: '云南', cities: [{ name: '昆明市', districts: ['五华区','盘龙区','官渡区','西山区','东川区','呈贡区','晋宁区','富民县','宜良县','石林彝族自治县','嵩明县','禄劝彝族苗族自治县','寻甸回族彝族自治县','安宁市'] }] },
+      { name: '西藏', cities: [{ name: '拉萨市', districts: ['城关区','堆龙德庆区','达孜区','林周县','当雄县','尼木县','曲水县','墨竹工卡县'] }] },
+      { name: '陕西', cities: [{ name: '西安市', districts: ['新城区','碑林区','莲湖区','灞桥区','未央区','雁塔区','阎良区','临潼区','长安区','高陵区','鄠邑区','蓝田县','周至县'] }] },
+      { name: '甘肃', cities: [{ name: '兰州市', districts: ['城关区','七里河区','西固区','安宁区','红古区','永登县','皋兰县','榆中县'] }] },
+      { name: '青海', cities: [{ name: '西宁市', districts: ['城东区','城中区','城西区','城北区','大通回族土族自治县','湟中区','湟源县'] }] },
+      { name: '宁夏', cities: [{ name: '银川市', districts: ['兴庆区','西夏区','金凤区','永宁县','贺兰县','灵武市'] }] },
+      { name: '新疆', cities: [{ name: '乌鲁木齐市', districts: ['天山区','沙依巴克区','新市区','水磨沟区','头屯河区','达坂城区','米东区','乌鲁木齐县'] }] },
+      { name: '台湾', cities: [{ name: '台北市', districts: ['中正区','大同区','中山区','松山区','大安区','万华区','信义区','士林区','北投区','内湖区','南港区','文山区'] }] },
+      { name: '香港', cities: [{ name: '香港特别行政区', districts: ['中西区','湾仔区','东区','南区','油尖旺区','深水埗区','九龙城区','黄大仙区','观塘区','荃湾区','屯门区','元朗区','北区','大埔区','西贡区','沙田区','葵青区','离岛区'] }] },
+      { name: '澳门', cities: [{ name: '澳门特别行政区', districts: ['花地玛堂区','圣安多尼堂区','大堂区','望德堂区','风顺堂区','氹仔','路环'] }] }
+    ];
+
+    // 地区选择器状态
+    var regionPickerState = {
+      provinces: {}, // { '湖南': true }
+      cities: {},    // { '长沙市': true }
+      districts: {}  // { '岳麓区': true }
+    };
+    var tempRegionState = null; // 打开选择器时的临时状态
+
+    function openRegionPicker() {
+      tempRegionState = {
+        provinces: Object.assign({}, regionPickerState.provinces),
+        cities: Object.assign({}, regionPickerState.cities),
+        districts: Object.assign({}, regionPickerState.districts)
+      };
+      document.getElementById('regionPickerMask').classList.add('show');
+      document.body.style.overflow = 'hidden';
+      renderRegionPicker();
+    }
+    function closeRegionPicker(isCancel) {
+      if (isCancel && tempRegionState) {
+        regionPickerState = tempRegionState;
+      }
+      document.getElementById('regionPickerMask').classList.remove('show');
+      document.body.style.overflow = '';
+      tempRegionState = null;
+    }
+    function clearRegionPicker() {
+      regionPickerState = { provinces: {}, cities: {}, districts: {} };
+      renderRegionPicker();
+    }
+    function confirmRegionPicker() {
+      updateRegionFilter();
+      closeRegionPicker(false);
+      doFilter(); renderList(false);
+    }
+    function updateRegionFilter() {
+      var text = getRegionText();
+      document.getElementById('region').value = text;
+      filter.regionData = buildRegionData();
+    }
+    function buildRegionData() {
+      var arr = [];
+      REGION_DATA.forEach(function(prov) {
+        var pSel = !!regionPickerState.provinces[prov.name];
+        var cities = [];
+        prov.cities.forEach(function(city) {
+          var cSel = !!regionPickerState.cities[city.name];
+          var dList = [];
+          city.districts.forEach(function(d) { if (regionPickerState.districts[d]) dList.push(d); });
+          if (pSel || cSel || dList.length) {
+            cities.push({ name: city.name, districts: dList, selected: pSel || cSel });
+          }
+        });
+        if (pSel || cities.length) {
+          arr.push({ name: prov.name, selected: pSel, cities: cities });
+        }
+      });
+      return arr;
+    }
+    function getRegionText() {
+      var parts = [];
+      var keys = Object.keys(regionPickerState.districts);
+      if (keys.length) { parts = keys.slice(0, 2); if (keys.length > 2) parts.push('等' + keys.length + '个区县'); }
+      else {
+        keys = Object.keys(regionPickerState.cities);
+        if (keys.length) { parts = keys.slice(0, 2); if (keys.length > 2) parts.push('等' + keys.length + '个城市'); }
+        else {
+          keys = Object.keys(regionPickerState.provinces);
+          if (keys.length) { parts = keys.slice(0, 2); if (keys.length > 2) parts.push('等' + keys.length + '个省份'); }
+        }
+      }
+      return parts.length ? parts.join('、') : '';
+    }
+    function getSelectedCount() {
+      return Object.keys(regionPickerState.provinces).length +
+             Object.keys(regionPickerState.cities).length +
+             Object.keys(regionPickerState.districts).length;
+    }
+    function renderRegionPicker() {
+      renderProvinceList();
+      renderCityList();
+      renderDistrictList();
+      renderSelectedTags();
+      document.getElementById('regionPickerCount').textContent = '已选 ' + getSelectedCount();
+    }
+    function renderProvinceList() {
+      var el = document.getElementById('provinceList');
+      var html = '';
+      REGION_DATA.forEach(function(p) {
+        var checked = regionPickerState.provinces[p.name] ? 'checked' : '';
+        var cls = checked ? ' selected' : '';
+        html += '<label class="region-item' + cls + '" onclick="toggleProvince(event,\'' + escapeHtml(p.name) + '\')">' +
+                '<input type="checkbox" ' + checked + '>' +
+                '<span>' + escapeHtml(p.name) + '</span></label>';
+      });
+      el.innerHTML = html;
+    }
+    function renderCityList() {
+      var el = document.getElementById('cityList');
+      var selectedProvinces = Object.keys(regionPickerState.provinces);
+      var html = '';
+      REGION_DATA.forEach(function(p) {
+        if (selectedProvinces.length && !regionPickerState.provinces[p.name]) return;
+        p.cities.forEach(function(c) {
+          var checked = regionPickerState.cities[c.name] ? 'checked' : '';
+          var cls = checked ? ' selected' : '';
+          html += '<label class="region-item' + cls + '" onclick="toggleCity(event,\'' + escapeHtml(c.name) + '\')">' +
+                  '<input type="checkbox" ' + checked + '>' +
+                  '<span>' + escapeHtml(c.name) + '</span></label>';
+        });
+      });
+      if (!html) html = '<div class="region-picker-empty">请先选择省份</div>';
+      el.innerHTML = html;
+    }
+    function renderDistrictList() {
+      var el = document.getElementById('districtList');
+      var selectedCities = Object.keys(regionPickerState.cities);
+      var html = '';
+      REGION_DATA.forEach(function(p) {
+        p.cities.forEach(function(c) {
+          if (selectedCities.length && !regionPickerState.cities[c.name]) return;
+          c.districts.forEach(function(d) {
+            var checked = regionPickerState.districts[d] ? 'checked' : '';
+            var cls = checked ? ' selected' : '';
+            html += '<label class="region-item' + cls + '" onclick="toggleDistrict(event,\'' + escapeHtml(d) + '\')">' +
+                    '<input type="checkbox" ' + checked + '>' +
+                    '<span>' + escapeHtml(d) + '</span></label>';
+          });
+        });
+      });
+      if (!html) html = '<div class="region-picker-empty">请先选择城市</div>';
+      el.innerHTML = html;
+    }
+    function renderSelectedTags() {
+      var tags = [];
+      Object.keys(regionPickerState.provinces).forEach(function(p) { tags.push({ type: 'province', name: p }); });
+      Object.keys(regionPickerState.cities).forEach(function(c) { tags.push({ type: 'city', name: c }); });
+      Object.keys(regionPickerState.districts).forEach(function(d) { tags.push({ type: 'district', name: d }); });
+      var el = document.getElementById('regionSelectedTags');
+      if (!tags.length) { el.innerHTML = '<span class="region-picker-empty">未选择任何地区</span>'; return; }
+      var html = '';
+      tags.forEach(function(t) {
+        html += '<span class="region-picker-tag" onclick="removeRegionTag(event,\'' + t.type + '\',\'' + escapeHtml(t.name) + '\')">' +
+                escapeHtml(t.name) +
+                '<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>';
+      });
+      el.innerHTML = html;
+    }
+    function toggleProvince(e, name) {
+      e.preventDefault();
+      var isSel = !regionPickerState.provinces[name];
+      if (isSel) {
+        regionPickerState.provinces[name] = true;
+        REGION_DATA.find(function(p){ return p.name === name; }).cities.forEach(function(c) {
+          regionPickerState.cities[c.name] = true;
+          c.districts.forEach(function(d) { regionPickerState.districts[d] = true; });
+        });
+      } else {
+        delete regionPickerState.provinces[name];
+        REGION_DATA.find(function(p){ return p.name === name; }).cities.forEach(function(c) {
+          delete regionPickerState.cities[c.name];
+          c.districts.forEach(function(d) { delete regionPickerState.districts[d]; });
+        });
+      }
+      renderRegionPicker();
+    }
+    function toggleCity(e, name) {
+      e.preventDefault();
+      var isSel = !regionPickerState.cities[name];
+      REGION_DATA.forEach(function(p) {
+        p.cities.forEach(function(c) {
+          if (c.name !== name) return;
+          if (isSel) {
+            regionPickerState.cities[name] = true;
+            c.districts.forEach(function(d) { regionPickerState.districts[d] = true; });
+          } else {
+            delete regionPickerState.cities[name];
+            c.districts.forEach(function(d) { delete regionPickerState.districts[d]; });
+          }
+        });
+      });
+      syncProvinceByCities();
+      renderRegionPicker();
+    }
+    function toggleDistrict(e, name) {
+      e.preventDefault();
+      var isSel = !regionPickerState.districts[name];
+      if (isSel) regionPickerState.districts[name] = true;
+      else delete regionPickerState.districts[name];
+      syncProvinceByCities();
+      renderRegionPicker();
+    }
+    function syncProvinceByCities() {
+      REGION_DATA.forEach(function(p) {
+        var hasAny = false, hasAll = true;
+        p.cities.forEach(function(c) {
+          var cSel = regionPickerState.cities[c.name];
+          var dAll = c.districts.every(function(d){ return regionPickerState.districts[d]; });
+          var dAny = c.districts.some(function(d){ return regionPickerState.districts[d]; });
+          if (cSel || dAny) hasAny = true;
+          if (!(cSel || dAll)) hasAll = false;
+        });
+        if (hasAll && p.cities.length) regionPickerState.provinces[p.name] = true;
+        else if (!hasAny) delete regionPickerState.provinces[p.name];
+      });
+    }
+    function buildRegionPickerState(data) {
+      var state = { provinces: {}, cities: {}, districts: {} };
+      if (!Array.isArray(data)) return state;
+      data.forEach(function(prov) {
+        if (prov.selected) state.provinces[prov.name] = true;
+        if (prov.cities) prov.cities.forEach(function(city) {
+          if (city.selected) state.cities[city.name] = true;
+          if (city.districts) city.districts.forEach(function(d) { state.districts[d] = true; });
+        });
+      });
+      return state;
+    }
+    function matchRegionItem(itemRegionText) {
+      return matchRegion(itemRegionText);
+    }
+    function removeRegionTag(e, type, name) {
+      e.stopPropagation();
+      if (type === 'province') {
+        delete regionPickerState.provinces[name];
+        REGION_DATA.find(function(p){ return p.name === name; }).cities.forEach(function(c) {
+          delete regionPickerState.cities[c.name];
+          c.districts.forEach(function(d) { delete regionPickerState.districts[d]; });
+        });
+      } else if (type === 'city') {
+        delete regionPickerState.cities[name];
+        REGION_DATA.forEach(function(p) {
+          p.cities.forEach(function(c) {
+            if (c.name === name) c.districts.forEach(function(d) { delete regionPickerState.districts[d]; });
+          });
+        });
+      } else {
+        delete regionPickerState.districts[name];
+      }
+      syncProvinceByCities();
+      renderRegionPicker();
+    }
+    function matchRegion(itemRegionText) {
+      if (!filter.regionData || !filter.regionData.length) return true;
+      var txt = itemRegionText || '';
+      return filter.regionData.some(function(prov) {
+        if (prov.selected || txt.indexOf(prov.name) > -1) {
+          if (!prov.cities.length) return true;
+          return prov.cities.some(function(city) {
+            if (city.selected || txt.indexOf(city.name) > -1) {
+              if (!city.districts.length) return true;
+              return city.districts.some(function(d) { return txt.indexOf(d) > -1; });
+            }
+            return false;
+          });
+        }
+        return false;
+      });
+    }
+
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      setTimeout(function(){ el.classList.remove('show'); }, 2000);
+    }
+    function showResult(msg) {
+      var bar = document.getElementById('resultBar'), txt = document.getElementById('resultText');
+      txt.textContent = msg; bar.classList.add('show');
+      setTimeout(function(){ bar.classList.remove('show'); }, 2500);
+    }
+    function goBack() { history.back(); }
+    function goAdd() { saveListState(); window.location.href = 'operator-form.html'; }
+    function goDetail(id) { saveListState(); window.location.href = 'operator-detail.html?id=' + id; }
+    function goEdit(id) { saveListState(); window.location.href = 'operator-form.html?id=' + id; }
+
+    // ==================== 模拟数据 ====================
+    function initMockData() {
+      if (localStorage.getItem(LS_DATA_KEY) && localStorage.getItem('operatorDataVersion') === DATA_VERSION) return;
+      localStorage.setItem('operatorDataVersion', DATA_VERSION);
+      var names = [
+        '湘江新区城市发展运营商', '麓谷高新产业运营商', '梅溪湖科创服务运营商', '岳麓山大学科技园运营商',
+        '长沙智能制造基地运营商', '星沙经开区运营商', '浏阳现代工业园运营商', '宁乡新能源产业运营商',
+        '望城临港物流运营商', '天心文化产业园运营商', '芙蓉中央商务区运营商', '开福金融港运营商',
+        '雨花电商物流园运营商', '洋湖生态城运营商', '大王山旅游度假区运营商', '滨江总部基地运营商',
+        '马栏山视频文创园运营商', '隆平生物种业园运营商', '含浦教育科技园运营商', '尖山湖数字港运营商',
+        '月亮岛文创小镇运营商', '高铁会展新城运营商', '会展北辰运营商', '滨水新城运营商', '湘江智谷运营商'
+      ];
+      var contacts = ['张明','李静','王伟','陈晓','刘洋','赵磊','孙琳','周强','吴婷','郑浩','冯雪','蒋勇','韩梅','沈俊','杨帆'];
+      var regions = ['湖南 / 长沙市 / 岳麓区','湖南 / 长沙市 / 芙蓉区','湖南 / 长沙市 / 雨花区','天津 / 天津市 / 东城区','湖南 / 株洲市 / 天元区'];
+      var list = [];
+      for (var i = 1; i <= 25; i++) {
+        var regCount = Math.floor(Math.random() * 120);
+        var totalCount = 150;
+        list.push({
+          id: 'OP' + String(i).padStart(4, '0'),
+          name: names[i - 1],
+          loginAccount: 'op' + String(i).padStart(3, '0'),
+          contact: contacts[(i - 1) % contacts.length],
+          phone: '138' + String(10000000 + i * 12345).slice(1, 9),
+          email: 'operator' + i + '@kccyj.cn',
+          region: regions[(i - 1) % regions.length],
+          address: '湖南省长沙市岳麓区麓谷大道' + (i * 10) + '号',
+          remark: '',
+          registeredCount: regCount,
+          registrationRate: Math.floor(regCount / totalCount * 100) + '%',
+          employeeCount: totalCount,
+          status: i % 5 === 0 ? 'disabled' : 'enabled',
+          auth: {
+            operatorLimit: 'unlimited', tenantType: 'unlimited', tenantLimit: 'unlimited',
+            authDuration: 'unlimited', appLimit: 'unlimited'
+          },
+          resources: { park: true, investment: true, property: i % 3 !== 0 },
+          createTime: '2024-' + String(i % 12 + 1).padStart(2, '0') + '-' + String(i % 28 + 1).padStart(2, '0') + ' ' + String(i % 24).padStart(2, '0') + ':' + String(i % 60).padStart(2, '0') + ':' + String((i * 7) % 60).padStart(2, '0'),
+          updateTime: '2024-0' + (i % 9 + 1) + '-' + (i % 28 + 1) + ' 10:00'
+        });
+      }
+      localStorage.setItem(LS_DATA_KEY, JSON.stringify(list));
+    }
+    function getData() { return JSON.parse(localStorage.getItem(LS_DATA_KEY) || '[]'); }
+    function saveData(list) { localStorage.setItem(LS_DATA_KEY, JSON.stringify(list)); }
+
+    // ==================== 列表状态保持 ====================
+    function saveListState() {
+      var state = {
+        keyword: document.getElementById('keyword').value,
+        contact: filter.contact,
+        region: document.getElementById('region').value,
+        regionData: JSON.stringify(filter.regionData || []),
+        status: filter.status,
+        page: page,
+        scrollTop: document.documentElement.scrollTop || document.body.scrollTop,
+        timestamp: Date.now()
+      };
+      localStorage.setItem(PAGE_KEY, JSON.stringify(state));
+    }
+    function restoreListState() {
+      var raw = localStorage.getItem(PAGE_KEY);
+      if (!raw) return false;
+      var state = JSON.parse(raw);
+      if (Date.now() - state.timestamp > 10 * 60 * 1000) { localStorage.removeItem(PAGE_KEY); return false; }
+      document.getElementById('keyword').value = state.keyword || '';
+      document.getElementById('region').value = state.region || '';
+      page = state.page || 1;
+      filter.keyword = state.keyword || '';
+      filter.contact = state.contact || '';
+      filter.region = state.region || '';
+      try {
+        filter.regionData = JSON.parse(state.regionData || '[]');
+        if (!Array.isArray(filter.regionData)) filter.regionData = [];
+      } catch (e) { filter.regionData = []; }
+      regionPickerState = buildRegionPickerState(filter.regionData);
+      filter.status = state.status || '';
+      syncPills();
+      setTimeout(function(){ window.scrollTo(0, state.scrollTop || 0); }, 50);
+      localStorage.removeItem(PAGE_KEY);
+      return true;
+    }
+
+    // ==================== 列表渲染与分页 ====================
+    var pageSize = 10, page = 1, allData = [], filteredData = [], isLoading = false, hasMore = true;
+    var filter = { keyword: '', contact: '', region: '', status: '', regionData: [] };
+
+    function doFilter() {
+      var kw = filter.keyword.trim();
+      var ct = filter.contact.trim();
+      filteredData = getData().filter(function(item) {
+        var matchKw = !kw || item.name.indexOf(kw) > -1 || item.loginAccount.indexOf(kw) > -1;
+        var matchContact = !ct || (item.contact && item.contact.indexOf(ct) > -1) || (item.phone && item.phone.indexOf(ct) > -1);
+        var matchRegion = matchRegionItem(item.region);
+        var matchStatus = !filter.status || item.status === filter.status;
+        return matchKw && matchContact && matchRegion && matchStatus;
+      });
+      page = 1; hasMore = true;
+    }
+    function renderList(append) {
+      var container = document.getElementById('listContainer');
+      if (!append) container.innerHTML = '';
+      var start = (page - 1) * pageSize;
+      var end = start + pageSize;
+      var pageData = filteredData.slice(start, end);
+      if (pageData.length === 0 && page === 1) {
+        container.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M9 2h6v2H9V2zM4 7h16v2H4V7zm2 4h12v10H6V11zm2 2v6h8v-6H8z"/></svg><p>暂无数据</p></div>';
+        document.getElementById('loadMore').style.display = 'none';
+        return;
+      }
+      var html = '';
+      pageData.forEach(function(item) {
+        html += createCardHtml(item);
+      });
+      container.insertAdjacentHTML('beforeend', html);
+      bindCardEvents();
+      document.getElementById('loadMore').style.display = 'block';
+      if (end >= filteredData.length) {
+        hasMore = false;
+        document.getElementById('loadMore').innerHTML = '没有更多了';
+      } else {
+        document.getElementById('loadMore').innerHTML = '';
+      }
+    }
+    function createCardHtml(item) {
+      var statusCls = item.status === 'enabled' ? 'enabled' : (item.status === 'disabled' ? 'disabled' : 'unknown');
+      var statusText = item.status === 'enabled' ? '启用' : (item.status === 'disabled' ? '停用' : '--');
+      var toggleText = item.status === 'enabled' ? '停用' : '启用';
+      var toggleBtnCls = item.status === 'enabled' ? 'warning' : 'success';
+      var statusMod = item.status === 'disabled' ? 'is-disabled' : (item.status === 'unknown' ? 'is-unknown' : '');
+      var address = escapeHtml(item.address || item.region || '--');
+      var contact = escapeHtml(item.contact || '--');
+      var phone = escapeHtml(item.phone || '--');
+      var firstChar = escapeHtml(item.name).charAt(0);
+      return '<div class="card-wrap oc-wrap ' + statusMod + '" data-id="' + item.id + '">' +
+        '<div class="card-actions"><div class="act-btn act-edit" data-act="edit">编辑</div><div class="act-btn act-delete" data-act="delete">删除</div></div>' +
+        '<div class="card oc" data-id="' + item.id + '">' +
+          '<div class="oc-head">' +
+            '<div class="oc-icon" style="background:linear-gradient(135deg,#69B1FF,#1677FF);font-size:1rem;font-weight:600;">' + firstChar + '</div>' +
+            '<div class="oc-head-main">' +
+              '<div class="oc-title-row">' +
+                '<div class="oc-title">' + escapeHtml(item.name) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="oc-status ' + statusCls + '">' + statusText + '</div>' +
+          '</div>' +
+          '<div class="oc-info">' +
+            '<div class="oc-cols">' +
+              '<div class="oc-cell"><span class="oc-dot green"></span><span class="oc-cell-text">联系人：' + contact + '</span></div>' +
+              '<div class="oc-cell"><span class="oc-dot orange"></span><span class="oc-cell-text">手机号：' + phone + '</span></div>' +
+            '</div>' +
+            '<div class="oc-row"><span class="oc-dot red"></span><span class="oc-row-text">地址：' + address + '</span></div>' +
+          '</div>' +
+          '<div class="oc-foot">' +
+            '<button class="oc-btn primary" data-act="edit"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>编辑</button>' +
+            '<button class="oc-btn ' + toggleBtnCls + '" data-act="toggle"><svg viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>' + toggleText + '</button>' +
+            '<button class="oc-btn" data-act="reset"><svg viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>重置密码</button>' +
+            '<button class="oc-btn danger" data-act="delete"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>删除</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]; });
+    }
+
+    // ==================== 左滑操作 ====================
+    function bindCardEvents() {
+      var wraps = document.querySelectorAll('.card-wrap');
+      wraps.forEach(function(wrap) {
+        if (wrap.dataset.bound) return;
+        wrap.dataset.bound = '1';
+        var card = wrap.querySelector('.card');
+        var id = wrap.dataset.id;
+        card.addEventListener('click', function() {
+          goDetail(id);
+        });
+        Array.prototype.forEach.call(wrap.querySelectorAll('.oc-foot .oc-btn'), function(btn) {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            var act = this.dataset.act;
+            if (act === 'edit') { goEdit(id); }
+            else if (act === 'toggle') { confirmToggle(id); }
+            else if (act === 'reset') { confirmReset(id); }
+            else if (act === 'delete') { confirmDelete(id); }
+          });
+        });
+      });
+    }
+
+    // ==================== 删除确认 ====================
+    var pendingId = null;
+    function confirmDelete(id) {
+      pendingId = id;
+      document.getElementById('modalTitle').textContent = '确认删除';
+      document.getElementById('modalMsg').textContent = '确定删除该运营商？删除后不可恢复。';
+      document.getElementById('modalOk').onclick = doDelete;
+      document.getElementById('confirmModal').classList.add('show');
+    }
+    function closeModal() { document.getElementById('confirmModal').classList.remove('show'); pendingId = null; }
+    function doDelete() {
+      if (!pendingId) return;
+      var list = getData().filter(function(item){ return item.id !== pendingId; });
+      saveData(list); closeModal(); doFilter(); renderList(false); showResult('删除成功');
+    }
+    function confirmToggle(id) {
+      var item = getData().find(function(item){ return item.id === id; });
+      if (!item) return;
+      var next = item.status === 'enabled' ? 'disabled' : 'enabled';
+      var label = next === 'enabled' ? '启用' : '停用';
+      pendingId = id;
+      pendingToggleStatus = next;
+      document.getElementById('modalTitle').textContent = '确认' + label;
+      document.getElementById('modalMsg').textContent = '确定要' + label + '该运营商吗？';
+      document.getElementById('modalOk').onclick = doToggle;
+      document.getElementById('confirmModal').classList.add('show');
+    }
+    var pendingToggleStatus = null;
+    function doToggle() {
+      if (!pendingId || !pendingToggleStatus) return;
+      var list = getData().map(function(item){
+        if (item.id === pendingId) item.status = pendingToggleStatus;
+        return item;
+      });
+      saveData(list); closeModal(); doFilter(); renderList(false);
+      showResult(pendingToggleStatus === 'enabled' ? '启用成功' : '停用成功');
+      pendingToggleStatus = null;
+    }
+    function confirmReset(id) {
+      pendingId = id;
+      document.getElementById('modalTitle').textContent = '重置密码';
+      document.getElementById('modalMsg').textContent = '确定重置该运营商登录密码？重置后将恢复为默认密码。';
+      document.getElementById('modalOk').onclick = doReset;
+      document.getElementById('confirmModal').classList.add('show');
+    }
+    function doReset() {
+      if (!pendingId) return;
+      closeModal(); showResult('密码重置成功');
+    }
+
+    // ==================== 状态筛选（快捷 pills） ====================
+    function syncPills() {
+      var status = filter.status || 'all';
+      Array.prototype.forEach.call(document.querySelectorAll('#quickFilters .lv-pill'), function(pill) {
+        pill.classList.toggle('active', pill.dataset.filter === status);
+      });
+    }
+    function quickFilter(status) {
+      filter.status = status === 'all' ? '' : status;
+      syncPills();
+      doFilter(); renderList(false);
+    }
+    document.getElementById('keyword').addEventListener('input', function() {
+      filter.keyword = this.value;
+      doFilter(); renderList(false);
+    });
+
+    // ==================== 下拉刷新与上拉加载 ====================
+    var touchStartY = 0, touchMoveY = 0, isRefreshing = false;
+    document.body.addEventListener('touchstart', function(e) {
+      touchStartY = e.touches[0].clientY;
+    }, {passive: true});
+    document.body.addEventListener('touchmove', function(e) {
+      touchMoveY = e.touches[0].clientY;
+      var st = document.documentElement.scrollTop || document.body.scrollTop;
+      if (st === 0 && touchMoveY - touchStartY > 60 && !isRefreshing) {
+        document.getElementById('refreshIndicator').classList.add('active');
+      }
+    }, {passive: true});
+    document.body.addEventListener('touchend', function(e) {
+      var st = document.documentElement.scrollTop || document.body.scrollTop;
+      if (st === 0 && touchMoveY - touchStartY > 80 && !isRefreshing) {
+        isRefreshing = true;
+        setTimeout(function() {
+          page = 1; doFilter(); renderList(false);
+          document.getElementById('refreshIndicator').classList.remove('active');
+          isRefreshing = false; showToast('已刷新');
+        }, 800);
+      } else {
+        document.getElementById('refreshIndicator').classList.remove('active');
+      }
+    }, {passive: true});
+    window.addEventListener('scroll', function() {
+      if (isLoading || !hasMore) return;
+      var scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+      var scrollHeight = document.documentElement.scrollHeight || document.body.scrollHeight;
+      var clientHeight = document.documentElement.clientHeight;
+      if (scrollTop + clientHeight >= scrollHeight - 40) {
+        isLoading = true;
+        document.getElementById('loadMore').innerHTML = '<span class="spinner"></span>加载中...';
+        setTimeout(function() {
+          page++; renderList(true); isLoading = false;
+        }, 500);
+      }
+    });
+
+    // ==================== 初始化 ====================
+    (function init() {
+      initMockData();
+      var restored = restoreListState();
+      if (!restored) { doFilter(); renderList(false); }
+      else { doFilter(); renderList(false); }
+      // 表单返回后的成功提示
+      var m = location.search.match(/[?&]result=([^&]*)/);
+      if (m) { showResult(decodeURIComponent(m[1])); history.replaceState(null,'',location.pathname+location.search.replace(/[?&]result=[^&]*/,'').replace(/^\?$/,'')); }
+    })();
+  </script>
+
+    <!-- ============ 省市区选择器 ============ -->
+    <div class="region-picker-mask" id="regionPickerMask" onclick="closeRegionPicker(true)">
+      <div class="region-picker" onclick="event.stopPropagation()">
+        <div class="region-picker-header">
+          <div class="region-picker-title-wrap">
+            <div class="region-picker-title">选择地区</div>
+            <div class="region-picker-count" id="regionPickerCount">已选 0</div>
+          </div>
+          <div class="region-picker-clear" onclick="clearRegionPicker()">清空</div>
+        </div>
+        <div class="region-picker-body">
+          <div class="region-col">
+            <div class="region-col-title">省份</div>
+            <div class="region-col-list" id="provinceList"></div>
+          </div>
+          <div class="region-col">
+            <div class="region-col-title">城市</div>
+            <div class="region-col-list" id="cityList"></div>
+          </div>
+          <div class="region-col">
+            <div class="region-col-title">区县</div>
+            <div class="region-col-list" id="districtList"></div>
+          </div>
+        </div>
+        <div class="region-picker-selected" id="regionSelectedPanel">
+          <div class="region-picker-selected-label">已选地区</div>
+          <div class="region-picker-tags" id="regionSelectedTags"></div>
+        </div>
+        <div class="region-picker-footer">
+          <button class="region-picker-cancel" onclick="closeRegionPicker(true)">取消</button>
+          <button class="region-picker-confirm" onclick="confirmRegionPicker()">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 底部 TabBar ============ -->
+    <div class="tab-bar">
+      <div class="tab-item" onclick="goTo('home.html')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>首页</span>
+      </div>
+      <div class="tab-item" onclick="goTo('profile.html')">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+        <span>我的</span>
+      </div>
+    </div>
+
+  <script>
+    function goTo(url){ window.location.href=url; }
+  </script>
+</body>
+</html>
