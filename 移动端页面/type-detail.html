@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>租户类型详情 - 智慧微园区</title>
+  <style>
+    body { background: var(--bg); padding: calc(56px + var(--safe-top)) 0 calc(90px + var(--safe-bottom)); }
+    .content { padding: 16px var(--edge-x); }
+
+    /* 详情页新风格：白底卡片 + 左标签右值 */
+    .detail-card {
+      background: var(--card);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .detail-card + .detail-card { margin-top: 12px; }
+
+    /* 顶部标题卡：名称 + 状态 */
+    .detail-header-card { padding: 18px 16px; }
+    .detail-title-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .detail-title {
+      font-size: 1.125rem; font-weight: 700; color: var(--text);
+      line-height: 1.4; word-break: break-all;
+    }
+    .detail-status {
+      flex-shrink: 0;
+      display: inline-flex; align-items: center;
+      height: 26px; padding: 0 10px;
+      border-radius: var(--radius-xs);
+      font-size: 0.8125rem; font-weight: 500;
+    }
+    .detail-status.enabled { background: var(--success-bg); color: var(--success); }
+    .detail-status.disabled { background: var(--danger-bg); color: var(--danger); }
+    .detail-status.unknown { background: var(--border-light); color: var(--text-muted); }
+
+    /* 信息行 */
+    .detail-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 14px 16px; min-height: 48px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row.accent {
+      position: relative;
+      background: linear-gradient(90deg, rgba(22,119,255,0.06) 0, transparent 4px);
+      padding-left: 20px;
+    }
+    .detail-row.accent::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--primary); opacity: 0.85;
+    }
+    .detail-label {
+      flex-shrink: 0;
+      font-size: 0.9375rem; color: var(--text-secondary); font-weight: 400;
+    }
+    .detail-value {
+      text-align: right;
+      font-size: 0.9375rem; color: var(--text); font-weight: 500;
+      line-height: 1.5; word-break: break-all;
+    }
+    .detail-value.muted { color: var(--text-muted); font-weight: 400; }
+
+    /* 资源配置区 */
+    .detail-section-title {
+      padding: 14px 16px;
+      font-size: 0.9375rem; font-weight: 600; color: var(--text);
+      border-bottom: 1px solid var(--border-light);
+    }
+    .detail-tags {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      padding: 14px 16px;
+    }
+    .detail-tag {
+      display: inline-flex; align-items: center;
+      height: 28px; padding: 0 10px;
+      background: var(--primary-bg); color: var(--primary);
+      border-radius: var(--radius-xs);
+      font-size: 0.8125rem; font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div>
+      <div class="nav-title">租户类型详情</div>
+    </div>
+
+    <div class="content">
+      <!-- 顶部标题卡 -->
+      <div class="detail-card detail-header-card">
+        <div class="detail-title-row">
+          <div class="detail-title" id="heroName">--</div>
+          <span class="detail-status" id="heroStatus">--</span>
+        </div>
+      </div>
+
+      <!-- 基本信息 -->
+      <div class="detail-card">
+        <div class="detail-row accent">
+          <span class="detail-label">类型名称</span>
+          <span class="detail-value" id="vTypeName">--</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">类型描述</span>
+          <span class="detail-value muted" id="vDesc">--</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">创建时间</span>
+          <span class="detail-value" id="vCreateTime">--</span>
+        </div>
+      </div>
+
+      <!-- 资源配置 -->
+      <div class="detail-card">
+        <div class="detail-section-title">租户类型资源配置</div>
+        <div class="detail-tags" id="vResources">
+          <span class="detail-tag">--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部操作栏 -->
+    <div class="dc-actions">
+      <button class="dc-act edit" onclick="goEdit()">
+        <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>编辑
+      </button>
+      <button class="dc-act toggle-on" id="actToggle" onclick="toggleStatus()">停用</button>
+      <button class="dc-act delete" onclick="confirmDelete()">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>删除
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="confirmModal">
+    <div class="modal-body"><div class="modal-title" id="modalTitle">确认</div><div class="modal-msg" id="modalMsg">--</div><div class="modal-btns"><button class="modal-cancel" onclick="closeModal()">取消</button><button class="modal-ok" id="modalOk">确定</button></div></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var LS_DATA_KEY='typeMockData';
+    function initMockData(){
+      if(localStorage.getItem(LS_DATA_KEY)) return;
+      var names=['产业园区','孵化器','写字楼','智造基地','总部经济','文创空间','科技园区','商业综合体'];
+      var descs=['综合型产业园区，配套完善','创业孵化与加速服务平台','高端商务办公写字楼','智能制造产业基地','企业总部集聚区','文化创意产业空间','科技创新与研发中心','商业办公综合体'];
+      var list=[];
+      names.forEach(function(n,i){
+        list.push({
+          id:'TP'+String(i+1).padStart(4,'0'),
+          typeName:n,
+          description:descs[i],
+          resources:i===0?['park','basic','park-info','park-info-edit','park-info-list','permission','enterprise','personnel','operation','access','device','investment']:['park','basic','operation'],
+          logo:'https://via.placeholder.com/48/1890ff/ffffff?text='+encodeURIComponent(n.slice(0,1)),
+          status:i%4===0?'disabled':'enabled',
+          sortOrder:i+1,
+          createTime:'2024-0'+((i%9)+1)+'-'+((i%28)+1)+' 10:00'
+        });
+      });
+      localStorage.setItem(LS_DATA_KEY, JSON.stringify(list));
+    }
+    function getData(){ return JSON.parse(localStorage.getItem(LS_DATA_KEY)||'[]'); }
+    function saveData(list){ localStorage.setItem(LS_DATA_KEY, JSON.stringify(list)); }
+    function getParam(name){ var search=window.location.search; if(!search) return ''; var reg=new RegExp('[?&]'+name+'=([^&#]*)'); var match=reg.exec(search); return match?decodeURIComponent(match[1]):''; }
+    function showToast(msg){ var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},2000); }
+    function goEdit(){ window.location.href='type-form.html?id='+currentId; }
+    var currentId=getParam('id'), currentItem=null;
+
+    // 资源名称映射
+    var resourceMap = {
+      'park': '园区管理',
+      'basic': '基础信息',
+      'park-info': '园区信息',
+      'park-info-edit': '编辑',
+      'park-info-list': '列表',
+      'permission': '权限管理',
+      'enterprise': '企业管理',
+      'personnel': '人员管理',
+      'operation': '运营管理',
+      'access': '出入管理',
+      'device': '设备管理',
+      'investment': '招商'
+    };
+
+    function renderResources(resources){
+      var container = document.getElementById('vResources');
+      if(!resources || resources.length === 0){
+        container.innerHTML = '<span class="detail-tag">未配置权限</span>';
+        return;
+      }
+      // 过滤掉有子节点的父节点，只展示叶子节点/具体权限
+      var showIds = resources.filter(function(id){
+        // 如果选中了叶子节点，其父节点通常也会被选中（半选/全选），详情页只展示有意义的权限节点
+        var hasChild = ['park','basic','park-info'].indexOf(id) > -1;
+        return !hasChild;
+      });
+      if(showIds.length === 0) showIds = resources;
+      var html = showIds.map(function(id){
+        var name = resourceMap[id] || id;
+        return '<span class="detail-tag">'+name+'</span>';
+      }).join('');
+      container.innerHTML = html;
+    }
+
+    function render(){
+      var list=getData();
+      currentItem=list.find(function(item){return item.id===currentId;});
+      if(!currentItem){ showToast('类型不存在'); setTimeout(function(){history.back();},1500); return; }
+
+      // 顶部标题卡
+      var name = currentItem.typeName || '--';
+      document.getElementById('heroName').textContent = name;
+
+      var statusEl = document.getElementById('heroStatus');
+      var toggleBtn = document.getElementById('actToggle');
+      if(currentItem.status==='enabled'){
+        statusEl.className='detail-status enabled'; statusEl.textContent='启用';
+        toggleBtn.textContent='停用'; toggleBtn.className='dc-act toggle-on';
+      } else if(currentItem.status==='disabled'){
+        statusEl.className='detail-status disabled'; statusEl.textContent='禁用';
+        toggleBtn.textContent='启用'; toggleBtn.className='dc-act toggle-off';
+      } else {
+        statusEl.className='detail-status unknown'; statusEl.textContent='--';
+        toggleBtn.style.display='none';
+      }
+
+      // 基本信息
+      document.getElementById('vTypeName').textContent = name;
+      document.getElementById('vDesc').textContent = currentItem.description || '暂无描述';
+      document.getElementById('vCreateTime').textContent = currentItem.createTime || '--';
+
+      // 资源配置
+      renderResources(currentItem.resources);
+    }
+
+    function toggleStatus(){
+      var newStatus=currentItem.status==='enabled'?'disabled':'enabled';
+      var actionName=newStatus==='enabled'?'启用':'停用';
+      openModal('确认'+actionName,'确定'+actionName+'该租户类型？',function(){
+        var list=getData(); var idx=list.findIndex(function(item){return item.id===currentId;});
+        if(idx>-1){ list[idx].status=newStatus; saveData(list); }
+        closeModal(); render(); showToast(actionName+'成功');
+      });
+    }
+    function confirmDelete(){
+      openModal('确认删除','确定删除该租户类型？删除后不可恢复。',function(){
+        var list=getData().filter(function(item){return item.id!==currentId;});
+        saveData(list); closeModal();
+        window.location.href='type-list.html?result='+encodeURIComponent('删除成功');
+      });
+    }
+    function openModal(title,msg,onOk){ document.getElementById('modalTitle').textContent=title; document.getElementById('modalMsg').textContent=msg; document.getElementById('modalOk').onclick=onOk; document.getElementById('confirmModal').classList.add('show'); }
+    function closeModal(){ document.getElementById('confirmModal').classList.remove('show'); }
+    (function init(){ initMockData(); render(); })();
+  </script>
+
+  <!-- 底部 TabBar -->
+  <div class="tab-bar">
+    <div class="tab-item" onclick="goTo('home.html')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="tab-item" onclick="goTo('profile.html')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+  <script>
+    function goTo(url){ window.location.href=url; }
+  </script>
+</body>
+</html>

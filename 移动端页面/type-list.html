@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>租户类型管理 - 智慧微园区</title>
+  <style>
+    body { padding-top: calc(56px + var(--safe-top)) }
+    /* 头部使用 common.css 的 .lv-header（浅灰底 sticky） */
+    .search-bar { display: flex; align-items: center; gap: 10px; }
+    .lv-content { padding: 0 var(--edge-x) 120px; }
+    /* .card / .oc- 体系复用 common.css，与 park-list 风格统一 */
+    .fab { position: fixed; right: 20px; bottom: calc(var(--tab-height) + var(--safe-bottom) + 20px); z-index: 110; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--primary-light), var(--primary)); color: #fff; border: none; box-shadow: 0 6px 20px rgba(22, 119, 255,0.35); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .fab svg { width: 24px; height: 24px; fill: #fff; }
+    /* 底部按钮组：放不下自动换行 + 按钮不收缩 + 调宽（与其它列表页同步） */
+    .oc-foot {
+      display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
+      margin-top: 4px; padding-top: 12px; border-top: 1px solid #f5f6fa;
+    }
+    .oc-foot .oc-btn { padding: 0 22px; flex: 0 0 auto; }
+    @media (max-width: 480px) {
+      .oc-foot { gap: 6px; padding-top: 10px; }
+      .oc-foot .oc-btn { padding: 0 16px; font-size: 0.75rem; height: 28px; }
+    }
+    /* .load-more 复用 common.css 定义 */
+    .refresh-indicator { height: 0; overflow: hidden; text-align: center; color: var(--text-muted); font-size: 0.8125rem; transition: height 0.2s; display: flex; align-items: center; justify-content: center; }
+    .refresh-indicator.active { height: 50px; }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="goBack()"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div>
+      <div class="nav-title">租户类型管理</div>
+      <div class="nav-right"></div>
+    </div>
+
+    <div class="lv-header">
+      <div class="search-bar">
+        <div class="lv-search-bar">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="keyword" placeholder="请输入租户类型">
+        </div>
+      </div>
+      <div class="lv-filter-pills" id="quickFilters">
+        <div class="lv-pill active" data-filter="all" onclick="quickFilter('all')">全部</div>
+        <div class="lv-pill" data-filter="enabled" onclick="quickFilter('enabled')">启用</div>
+        <div class="lv-pill" data-filter="disabled" onclick="quickFilter('disabled')">停用</div>
+      </div>
+    </div>
+
+    <div class="refresh-indicator" id="refreshIndicator"><span class="spinner"></span> 正在刷新...</div>
+    <div class="lv-content" id="listContainer"></div>
+    <div class="load-more" id="loadMore" style="display:none;"></div>
+    <button class="fab" onclick="goAdd()" aria-label="新增租户类型"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button>
+
+    <div class="modal-mask" id="confirmModal">
+      <div class="modal-body">
+        <div class="modal-title" id="modalTitle">确认删除</div>
+        <div class="modal-msg" id="modalMsg">确定删除该租户类型？删除后不可恢复。</div>
+        <div class="modal-btns"><button class="modal-cancel" onclick="closeModal()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>取消</button><button class="modal-ok danger" id="modalOk"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>确定</button></div>
+      </div>
+    </div>
+    <div class="result-bar" id="resultBar"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span id="resultText"></span></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var PAGE_KEY = 'typeListState', LS_DATA_KEY = 'typeMockData';
+    function showToast(msg){ var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},2000); }
+    function showResult(msg){ var bar=document.getElementById('resultBar'), txt=document.getElementById('resultText'); txt.textContent=msg; bar.classList.add('show'); setTimeout(function(){bar.classList.remove('show');},2500); }
+    function goBack(){ history.back(); }
+    function goAdd(){ saveListState(); window.location.href='type-form.html'; }
+    function goDetail(id){ saveListState(); window.location.href='type-detail.html?id='+id; }
+    function goEdit(id){ saveListState(); window.location.href='type-form.html?id='+id; }
+    function initMockData(){
+      if (localStorage.getItem(LS_DATA_KEY)) return;
+      var list=[];
+      var names=['产业园区','孵化器','写字楼','智造基地','总部经济','文创空间','科技园区','商业综合体'];
+      var descs=['综合型产业园区，配套完善','创业孵化与加速服务平台','高端商务办公写字楼','智能制造产业基地','企业总部集聚区','文化创意产业空间','科技创新与研发中心','商业办公综合体'];
+      names.forEach(function(n,i){
+        list.push({
+          id:'TP'+String(i+1).padStart(4,'0'),
+          typeName:n,
+          description:descs[i],
+          resources:i===0?['park','basic','park-info','park-info-edit','park-info-list','permission','enterprise','personnel','operation','access','device','investment']:['park','basic','operation'],
+          logo:'https://via.placeholder.com/48/1890ff/ffffff?text='+encodeURIComponent(n.slice(0,1)),
+          status:i%4===0?'disabled':'enabled',
+          sortOrder:i+1,
+          createTime:'2024-0'+((i%9)+1)+'-'+((i%28)+1)+' 10:00'
+        });
+      });
+      localStorage.setItem(LS_DATA_KEY, JSON.stringify(list));
+    }
+    function getData(){ return JSON.parse(localStorage.getItem(LS_DATA_KEY)||'[]'); }
+    function saveData(list){ localStorage.setItem(LS_DATA_KEY, JSON.stringify(list)); }
+    function saveListState(){ var state={ keyword:document.getElementById('keyword').value, status:filter.status, page:page, scrollTop:document.documentElement.scrollTop||document.body.scrollTop, timestamp:Date.now() }; localStorage.setItem(PAGE_KEY, JSON.stringify(state)); }
+    function restoreListState(){ var raw=localStorage.getItem(PAGE_KEY); if(!raw) return false; var state=JSON.parse(raw); if(Date.now()-state.timestamp>10*60*1000){ localStorage.removeItem(PAGE_KEY); return false; } document.getElementById('keyword').value=state.keyword||''; page=state.page||1; filter.keyword=state.keyword||''; filter.status=state.status||''; syncPills(); setTimeout(function(){window.scrollTo(0,state.scrollTop||0);},50); localStorage.removeItem(PAGE_KEY); return true; }
+    function syncPills(){ var status=filter.status||'all'; Array.prototype.forEach.call(document.querySelectorAll('#quickFilters .lv-pill'),function(pill){ pill.classList.toggle('active',pill.dataset.filter===status); }); }
+    function quickFilter(status){ filter.status=status==='all'?'':status; syncPills(); doFilter(); renderList(false); }
+    var pageSize=10, page=1, filteredData=[], isLoading=false, hasMore=true, filter={keyword:'',status:''};
+    function doFilter(){ var kw=filter.keyword.trim(); filteredData=getData().filter(function(item){ var matchKw=!kw||item.typeName.indexOf(kw)>-1; var matchStatus=!filter.status||item.status===filter.status; return matchKw&&matchStatus; }); page=1; hasMore=true; }
+    function renderList(append){ var container=document.getElementById('listContainer'); if(!append) container.innerHTML=''; var start=(page-1)*pageSize, end=start+pageSize, pageData=filteredData.slice(start,end); if(pageData.length===0&&page===1){ container.innerHTML='<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M9 2h6v2H9V2zM4 7h16v2H4V7zm2 4h12v10H6V11zm2 2v6h8v-6H8z"/></svg><p>暂无数据</p></div>'; document.getElementById('loadMore').style.display='none'; return; } var html=''; pageData.forEach(function(item){ html+=createCardHtml(item); }); container.insertAdjacentHTML('beforeend',html); bindCardEvents(); document.getElementById('loadMore').style.display='block'; if(end>=filteredData.length){ hasMore=false; document.getElementById('loadMore').innerHTML='没有更多了'; } else { document.getElementById('loadMore').innerHTML=''; } }
+    function createCardHtml(item){
+      var statusCls = item.status==='enabled'?'enabled':'disabled';
+      var statusText=item.status==='enabled'?'启用':'停用';
+      var toggleText=item.status==='enabled'?'停用':'启用';
+      var toggleBtnCls=item.status==='enabled'?'warning':'success';
+      var firstChar=escapeHtml(item.typeName).charAt(0);
+      var desc = escapeHtml(item.description || '暂无描述');
+      return '<div class="card-wrap oc-wrap" data-id="'+item.id+'">' +
+        '<div class="card oc" data-id="'+item.id+'">' +
+          '<div class="oc-head">' +
+            '<div class="oc-icon" style="background:linear-gradient(135deg,#69B1FF,#1677FF);font-size:1rem;font-weight:600;">'+firstChar+'</div>' +
+            '<div class="oc-head-main">' +
+              '<div class="oc-title-row">' +
+                '<div class="oc-title">'+escapeHtml(item.typeName)+'</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="oc-status '+statusCls+'">'+statusText+'</div>' +
+          '</div>' +
+          '<div class="oc-info">' +
+            '<div class="oc-row"><span class="oc-dot blue"></span><span class="oc-row-text">类型描述：'+desc+'</span></div>' +
+            '<div class="oc-row"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="12 6 12 12 16 14" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="oc-row-text muted">创建时间：'+escapeHtml(item.createTime)+'</span></div>' +
+          '</div>' +
+          '<div class="oc-foot">' +
+            '<button class="oc-btn primary" data-act="edit">编辑</button>' +
+            '<button class="oc-btn '+toggleBtnCls+'" data-act="toggle">'+toggleText+'</button>' +
+            '<button class="oc-btn danger" data-act="delete">删除</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g,function(m){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m];}); }
+    function bindCardEvents(){
+      document.querySelectorAll('.card-wrap').forEach(function(wrap){
+        if(wrap.dataset.bound) return; wrap.dataset.bound='1';
+        var card=wrap.querySelector('.card'); var id=wrap.dataset.id;
+        card.addEventListener('click',function(e){ if(e.target.closest('button')) return; goDetail(id); });
+        wrap.querySelectorAll('[data-act]').forEach(function(btn){
+          btn.addEventListener('click',function(e){ e.stopPropagation(); var act=this.dataset.act; if(act==='edit') goEdit(id); else if(act==='toggle') confirmToggle(id); else if(act==='delete') confirmDelete(id); });
+        });
+      });
+    }
+    var pendingId=null, pendingToggleStatus=null;
+    function confirmDelete(id){ pendingId=id; document.getElementById('modalTitle').textContent='确认删除'; document.getElementById('modalMsg').textContent='确定删除该租户类型？删除后不可恢复。'; document.getElementById('modalOk').onclick=doDelete; document.getElementById('confirmModal').classList.add('show'); }
+    function closeModal(){ document.getElementById('confirmModal').classList.remove('show'); pendingId=null; }
+    function doDelete(){ if(!pendingId) return; var list=getData().filter(function(item){return item.id!==pendingId;}); saveData(list); closeModal(); doFilter(); renderList(false); showResult('删除成功'); }
+    function confirmToggle(id){ var item=getData().find(function(it){return it.id===id;}); if(!item) return; pendingId=id; pendingToggleStatus=item.status==='enabled'?'disabled':'enabled'; document.getElementById('modalTitle').textContent='确认'+(pendingToggleStatus==='enabled'?'启用':'停用'); document.getElementById('modalMsg').textContent='确定要'+(pendingToggleStatus==='enabled'?'启用':'停用')+'该租户类型吗？'; document.getElementById('modalOk').onclick=doToggle; document.getElementById('confirmModal').classList.add('show'); }
+    function doToggle(){ if(!pendingId||!pendingToggleStatus) return; var list=getData().map(function(it){ if(it.id===pendingId) it.status=pendingToggleStatus; return it; }); saveData(list); closeModal(); doFilter(); renderList(false); showResult(pendingToggleStatus==='enabled'?'启用成功':'停用成功'); pendingToggleStatus=null; }
+    document.getElementById('keyword').addEventListener('input',function(){ filter.keyword=this.value; doFilter(); renderList(false); });
+    var touchStartY=0,touchMoveY=0,isRefreshing=false;
+    document.body.addEventListener('touchstart',function(e){ touchStartY=e.touches[0].clientY; },{passive:true});
+    document.body.addEventListener('touchmove',function(e){ touchMoveY=e.touches[0].clientY; var st=document.documentElement.scrollTop||document.body.scrollTop; if(st===0&&touchMoveY-touchStartY>60&&!isRefreshing) document.getElementById('refreshIndicator').classList.add('active'); },{passive:true});
+    document.body.addEventListener('touchend',function(e){ var st=document.documentElement.scrollTop||document.body.scrollTop; if(st===0&&touchMoveY-touchStartY>80&&!isRefreshing){ isRefreshing=true; setTimeout(function(){ page=1; doFilter(); renderList(false); document.getElementById('refreshIndicator').classList.remove('active'); isRefreshing=false; showToast('已刷新'); },800); } else { document.getElementById('refreshIndicator').classList.remove('active'); } },{passive:true});
+    window.addEventListener('scroll',function(){ if(isLoading||!hasMore) return; var scrollTop=document.documentElement.scrollTop||document.body.scrollTop; var scrollHeight=document.documentElement.scrollHeight||document.body.scrollHeight; var clientHeight=document.documentElement.clientHeight; if(scrollTop+clientHeight>=scrollHeight-40){ isLoading=true; document.getElementById('loadMore').innerHTML='<span class="spinner"></span>加载中...'; setTimeout(function(){ page++; renderList(true); isLoading=false; },500); } });
+    (function init(){ initMockData(); restoreListState(); doFilter(); renderList(false); var m=location.search.match(/[?&]result=([^&]*)/); if(m){ showResult(decodeURIComponent(m[1])); history.replaceState(null,'',location.pathname+location.search.replace(/[?&]result=[^&]*/,'').replace(/^\?$/,'')); } })();
+  </script>
+
+  <!-- 底部 TabBar -->
+  <div class="tab-bar">
+    <div class="tab-item" onclick="goTo('home.html')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="tab-item" onclick="goTo('profile.html')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+  <script>
+    function goTo(url){ window.location.href=url; }
+  </script>
+</body>
+</html>

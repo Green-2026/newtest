@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>能耗管理 - 智慧微园区</title>
+  <style>
+    /* 页面独有 body padding（与 ioc-access.html 保持一致） */
+    body { padding: calc(56px + var(--safe-top)) 0 calc(24px + var(--safe-bottom)) }
+
+    .content { padding: 16px var(--edge-x); }
+
+    /* 企业用能排行 用电/用水 切换（复用 lv-filter-pills / lv-pill） */
+    .ent-tabs { margin: 0 0 14px; }
+
+    /* 排行列表（浅色，与项目卡片风格一致） */
+    .rank-list { background: var(--card); border-radius: var(--radius); padding: 6px 16px; box-shadow: var(--shadow); }
+    .rank-item { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border-light); }
+    .rank-item:last-child { border-bottom: none; }
+    .rank-no {
+      width: 40px; height: 20px; border-radius: 3px;
+      background: #eef2f7; color: #5A6476;
+      font-size: 0.625rem; display: flex; align-items: center; justify-content: center;
+      margin-right: 10px; flex-shrink: 0; font-weight: 600; letter-spacing: 0.02em;
+    }
+    .rank-no.top { background: var(--primary); color: #fff; }
+    .rank-info { flex: 1; min-width: 0; }
+    .rank-name {
+      font-size: 0.8125rem; color: var(--text); font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .rank-bar-bg { height: 5px; background: #f0f0f0; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+    .rank-bar { height: 100%; background: linear-gradient(90deg, var(--primary-light), var(--primary)); border-radius: 3px; }
+    .rank-val { font-size: 0.8125rem; color: var(--primary); font-weight: 700; margin-left: 10px; flex-shrink: 0; white-space: nowrap; }
+    .rank-val small { font-size: 0.625rem; color: var(--text-secondary); font-weight: 400; margin-left: 2px; }
+    .rank-pct { font-size: 0.9375rem; color: var(--accent); font-weight: 800; margin-left: 10px; flex-shrink: 0; min-width: 42px; text-align: right; }
+
+    /* 复用公共 .metric-grid 补充指标副文案 */
+    .metric-sub { font-size: 0.6875rem; color: var(--text-muted); margin-top: 2px; }
+    .metric-sub .trend { font-weight: 600; margin-left: 4px; }
+    .metric-sub .trend.up { color: var(--success); }
+    .metric-sub .trend.down { color: var(--danger); }
+
+    /* 能耗卡片：渐变背景 + 背景图标 */
+    .metric-item.energy-card {
+      position: relative;
+      overflow: hidden;
+      border: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      min-height: 84px;
+      padding-top: 14px;
+      padding-bottom: 14px;
+    }
+    .card-bg-icon {
+      position: absolute;
+      right: -8px;
+      bottom: -12px;
+      width: 84px;
+      height: 84px;
+      opacity: 0.20;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .card-bg-icon svg { width: 100%; height: 100%; }
+    .metric-item.energy-card .metric-main { position: relative; z-index: 1; }
+    .card-blue { background: linear-gradient(90deg, rgba(74,140,255,0.50) 0%, rgba(140,184,255,0.34) 55%, rgba(214,233,255,0.15) 100%); }
+    .card-cyan { background: linear-gradient(90deg, rgba(19,194,194,0.50) 0%, rgba(99,214,214,0.34) 55%, rgba(214,245,245,0.15) 100%); }
+    .card-orange { background: linear-gradient(90deg, rgba(255,154,69,0.50) 0%, rgba(255,201,138,0.34) 55%, rgba(255,228,204,0.15) 100%); }
+    .card-green { background: linear-gradient(90deg, rgba(41,196,140,0.50) 0%, rgba(126,214,170,0.34) 55%, rgba(214,245,229,0.15) 100%); }
+    .card-blue .card-bg-icon svg { fill: #1677FF; opacity: 0.55; }
+    .card-cyan .card-bg-icon svg { fill: #13c2c2; opacity: 0.55; }
+    .card-orange .card-bg-icon svg { fill: #fa8c16; opacity: 0.55; }
+    .card-green .card-bg-icon svg { fill: #52c41a; opacity: 0.55; }
+
+    /* ===== 图表统一交互层 ===== */
+    .chart-tip { position: fixed; z-index: 9999; display: none; pointer-events: none; max-width: 240px; padding: 8px 10px; box-sizing: border-box; background: rgba(28,32,42,0.94); color: #fff; font-size: 12px; line-height: 1.55; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.22); }
+    .chart-tip .ct-name { font-weight: 600; margin-bottom: 3px; font-size: 12.5px; }
+    .chart-tip .ct-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .chart-tip .ct-row .ct-k { opacity: 0.8; display: inline-flex; align-items: center; gap: 5px; }
+    .chart-tip .ct-row .ct-v { font-weight: 600; }
+    .chart-tip .ct-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .series-grp { transition: opacity .15s; }
+    .legend-item { user-select: none; }
+    .legend-item.toggleable { cursor: pointer; }
+    .legend-item.off { opacity: 0.4; }
+    .legend-item.off .legend-dot { background: #bbb !important; }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="nav-title">能耗管理</div>
+      <div class="nav-right"></div>
+    </div>
+
+
+    <div class="content">
+      <!-- 用能概况 -->
+      <div class="metric-grid">
+        <div class="metric-item energy-card card-blue">
+          <div class="card-bg-icon"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+          <div class="metric-main">
+            <div class="metric-value">9,860<span class="unit">kWh</span></div>
+            <div class="metric-label">今日用电</div>
+          </div>
+        </div>
+        <div class="metric-item energy-card card-cyan">
+          <div class="card-bg-icon"><svg viewBox="0 0 24 24"><path d="M12 2.7c-3 4.5-6 8.2-6 11.8 0 3.3 2.7 6 6 6s6-2.7 6-6C18 10.9 15 7.2 12 2.7z"/></svg></div>
+          <div class="metric-main">
+            <div class="metric-value">412<span class="unit">m³</span></div>
+            <div class="metric-label">今日用水</div>
+          </div>
+        </div>
+        <div class="metric-item energy-card card-orange">
+          <div class="card-bg-icon"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="metric-main">
+            <div class="metric-value">38.6<span class="unit">万元</span></div>
+            <div class="metric-label">本月能耗费用</div>
+          </div>
+        </div>
+        <div class="metric-item energy-card card-green">
+          <div class="card-bg-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+          <div class="metric-main">
+            <div class="metric-value">21.4<span class="unit">kgce/㎡</span></div>
+            <div class="metric-label">综合能耗强度</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 实时用能监控 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">实时用能监控</div>
+            <div class="chart-legend">
+              <div class="legend-item" data-series="用水"><span class="legend-dot" style="background:#13c2c2;"></span>用水</div>
+              <div class="legend-item" data-series="用电"><span class="legend-dot" style="background:#1677FF;"></span>用电</div>
+            </div>
+        </div>
+        <div class="chart-box"><div id="chartRealtime"></div></div>
+      </div>
+
+      <!-- 月度节能统计 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">月度节能统计</div>
+            <div class="chart-legend">
+              <div class="legend-item" data-series="去年"><span class="legend-dot" style="background:#13c2c2;"></span>去年</div>
+              <div class="legend-item" data-series="今年"><span class="legend-dot" style="background:#FFA940;"></span>今年</div>
+              <div class="legend-item" data-series="同比节能"><span class="legend-dot" style="background:#1677FF;"></span>同比节能</div>
+            </div>
+        </div>
+        <div class="chart-box"><div id="chartSaveYoY"></div></div>
+      </div>
+
+      <!-- 分项用电统计 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">分项用电统计</div>
+          <div class="chart-legend"><div class="legend-item"><span class="legend-dot" style="background:#1677FF;"></span>用电量(万kWh)</div></div>
+        </div>
+        <div class="chart-box"><div id="chartItem"></div></div>
+      </div>
+
+      <!-- 分区用电统计 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">分区用电统计</div>
+          <div class="chart-legend"><div class="legend-item"><span class="legend-dot" style="background:#4096FF;"></span>用电量(万kWh)</div></div>
+        </div>
+        <div class="chart-box"><div id="chartZone"></div></div>
+      </div>
+
+      <!-- 企业用能排行 -->
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">企业用能排行</div></div>
+        <div class="ent-tabs lv-filter-pills" style="margin-top:0;">
+          <div class="lv-pill active" data-type="elec" onclick="switchRank('elec')">用电</div>
+          <div class="lv-pill" data-type="water" onclick="switchRank('water')">用水</div>
+        </div>
+        <div class="rank-list" id="entRank"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==================== 图表统一交互层（共享） ====================
+    (function(){
+      var tip=document.getElementById('chartTip');
+      if(!tip){ tip=document.createElement('div'); tip.id='chartTip'; tip.className='chart-tip'; document.body.appendChild(tip); }
+      window.fmtNum=function(v){ if(typeof v!=='number') return v; return v.toLocaleString(undefined,{maximumFractionDigits:2}); };
+      function escAttr(str){ return String(str).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      window.__ctipHtml=function(name, rows){
+        var h='<div class="ct-name">'+escAttr(name)+'</div>';
+        (rows||[]).forEach(function(r){ h+='<div class="ct-row"><span class="ct-k">'+(r.color?'<span class="ct-dot" style="background:'+r.color+'"></span>':'')+escAttr(r.k)+'</span><span class="ct-v">'+escAttr(r.v)+'</span></div>'; });
+        return h;
+      };
+      window.__ctip=function(html, x, y){ tip.innerHTML=html; tip.style.display='block'; var tw=tip.offsetWidth, th=tip.offsetHeight; var nx=x+14, ny=y+14; if(nx+tw>window.innerWidth-8) nx=x-tw-14; if(ny+th>window.innerHeight-8) ny=y-th-14; tip.style.left=nx+'px'; tip.style.top=ny+'px'; };
+      window.__ctipHide=function(){ tip.style.display='none'; };
+      window.__bindTips=function(elId){ var el=document.getElementById(elId); if(!el) return; var svg=el.querySelector('svg'); if(!svg) return; svg.querySelectorAll('[data-tip]').forEach(function(node){ node.style.cursor='pointer'; node.addEventListener('mousemove', function(e){ window.__ctip(node.getAttribute('data-tip'), e.clientX, e.clientY); }); node.addEventListener('mouseleave', function(){ window.__ctipHide(); }); }); };
+      window.__bindLegend=function(elId, legendEl){ if(!legendEl) return; legendEl.querySelectorAll('.legend-item[data-series]').forEach(function(item){ item.classList.add('toggleable'); item.addEventListener('click', function(){ var key=item.getAttribute('data-series'); var el=document.getElementById(elId); if(!el) return; var grp=el.querySelector('g[data-series="'+key+'"]'); var off=item.classList.toggle('off'); if(grp){ grp.style.display=off?'none':''; } window.__ctipHide(); }); }); };
+      window.__toggleDonut=function(elId, label){ var el=document.getElementById(elId); if(!el||!el.__donutData) return; el.__donutHidden[label]=!el.__donutHidden[label]; svgDonut(elId, el.__donutData, el.__donutOpt); window.__bindTips(elId); };
+      window.__bindDonutLegend=function(elId, legendEl){ if(!legendEl) return; legendEl.querySelectorAll('.legend-item[data-donut]').forEach(function(item){ item.classList.add('toggleable'); item.addEventListener('click', function(){ var key=item.getAttribute('data-donut'); var lbl=item.getAttribute('data-label'); window.__toggleDonut(key, lbl); var el=document.getElementById(key); item.classList.toggle('off', !!(el&&el.__donutHidden&&el.__donutHidden[lbl])); window.__ctipHide(); }); }); };
+    })();
+
+    function showToast(msg){
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(function(){ el.classList.remove('show'); }, 2000);
+    }
+
+    function goTo(url){ window.location.href = url; }
+
+    // 平滑曲线辅助：Catmull-Rom → Cubic Bezier
+    function smoothPath(pts, tension){
+      tension = tension || 0.3;
+      if (pts.length < 2) return '';
+      if (pts.length === 2) return 'M' + pts[0].x + ',' + pts[0].y + ' L' + pts[1].x + ',' + pts[1].y;
+      var d = 'M' + pts[0].x + ',' + pts[0].y;
+      for (var i = 0; i < pts.length - 1; i++){
+        var p0 = pts[i === 0 ? 0 : i - 1];
+        var p1 = pts[i];
+        var p2 = pts[i + 1];
+        var p3 = pts[i + 2] || p2;
+        var cp1x = p1.x + (p2.x - p0.x) * tension;
+        var cp1y = p1.y + (p2.y - p0.y) * tension;
+        var cp2x = p2.x - (p3.x - p1.x) * tension;
+        var cp2y = p2.y - (p3.y - p1.y) * tension;
+        d += ' C' + cp1x + ',' + cp1y + ' ' + cp2x + ',' + cp2y + ' ' + p2.x + ',' + p2.y;
+      }
+      return d;
+    }
+
+    // 双 Y 轴折线图（实时用能监控，浅色主题）
+    function svgLineDualY(elId, labels, series, opt){
+      opt = opt || {};
+      var el = document.getElementById(elId);
+      if (!el) return;
+      var W = Math.max(280, Math.min((el.clientWidth || 320), 760));
+      var H = Math.round(Math.min(Math.max(W * 0.56, 170), 320));
+      var L = 44, R = 44, T = 30, B = 32;
+      var iw = W - L - R, ih = H - T - B;
+      var fs = Math.max(9, Math.round(W / 36));
+      var lw = Math.max(1.6, fs * 0.22);
+      var cr = (fs * 0.3).toFixed(1), cs = Math.max(1.4, fs * 0.16);
+      var leftMax = opt.leftMax || 600, leftMin = opt.leftMin || 0, leftStep = opt.leftStep || 100;
+      var rightMax = opt.rightMax || 1.8, rightMin = opt.rightMin || 0, rightStep = opt.rightStep || 0.3;
+      var n = labels.length;
+      function X(i){ return L + (n <= 1 ? iw / 2 : iw * i / (n - 1)); }
+      function YL(v){ return T + ih - (v - leftMin) / (leftMax - leftMin) * ih; }
+      function YR(v){ return T + ih - (v - rightMin) / (rightMax - rightMin) * ih; }
+
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;">';
+      // 水平网格线 + 左侧 Y 轴文字
+      for (var t = leftMin; t <= leftMax; t += leftStep){
+        var gy = YL(t);
+        s += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#eee" stroke-width="1" stroke-dasharray="3 3"/>';
+        s += '<text x="' + (L - 6) + '" y="' + (gy + 3) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="end">' + t + '</text>';
+      }
+      // 右侧 Y 轴文字
+      for (var t2 = rightMin; t2 <= rightMax + 0.0001; t2 += rightStep){
+        var gy2 = YR(t2);
+        s += '<text x="' + (W - R + 6) + '" y="' + (gy2 + 3) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="start">' + (t2.toFixed(1)) + '</text>';
+      }
+      // 单位
+      if (opt.leftUnit) s += '<text x="' + (L - 6) + '" y="' + (T - 12) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="end">' + opt.leftUnit + '</text>';
+      if (opt.rightUnit) s += '<text x="' + (W - R + 6) + '" y="' + (T - 12) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="start">' + opt.rightUnit + '</text>';
+      // X 轴文字：只显示指定索引
+      labels.forEach(function(lb, i){
+        if (opt.showIndex && opt.showIndex.indexOf(i) === -1) return;
+        s += '<text x="' + X(i) + '" y="' + (H - 10) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="middle">' + lb + '</text>';
+      });
+      // 折线 + 面积（按系列分组，支持图例显隐 + tooltip）
+      series.forEach(function(se){
+        var key = se.name || 's';
+        var unit = se.yAxis === 'right' ? (opt.rightUnit || '') : (opt.leftUnit || '');
+        var pts = se.data.map(function(v, i){
+          var y = se.yAxis === 'right' ? YR(v) : YL(v);
+          return {x: X(i), y: y};
+        });
+        s += '<g class="series-grp" data-series="' + key + '">';
+        var lineD = smoothPath(pts);
+        if (opt.area !== false){
+          var areaD = lineD + ' L' + pts[pts.length - 1].x + ',' + (T + ih) + ' L' + pts[0].x + ',' + (T + ih) + ' Z';
+          s += '<path d="' + areaD + '" fill="' + se.color + '" opacity="0.1"/>';
+        }
+        s += '<path d="' + lineD + '" fill="none" stroke="' + se.color + '" stroke-width="' + lw + '" stroke-linejoin="round" stroke-linecap="round"/>';
+        pts.forEach(function(p, i){
+          var tip = window.__ctipHtml(key, [{color: se.color, k: labels[i], v: fmtNum(se.data[i]) + unit}]);
+          s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + cr + '" fill="#fff" stroke="' + se.color + '" stroke-width="' + cs + '" data-tip=\'' + tip + '\'/>';
+          s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (Math.max(10, fs * 0.7)).toFixed(1) + '" fill="transparent" data-tip=\'' + tip + '\'/>';
+        });
+        s += '</g>';
+      });
+      s += '</svg>';
+      el.innerHTML = s;
+    }
+
+    // 柱状图 + 折线图组合（月度节能统计，浅色主题）
+    function svgBarLine(elId, labels, bars, line, opt){
+      opt = opt || {};
+      var el = document.getElementById(elId);
+      if (!el) return;
+      var W = Math.max(280, Math.min((el.clientWidth || 320), 760));
+      var H = Math.round(Math.min(Math.max(W * 0.56, 170), 320));
+      var L = 52, R = 52, T = 28, B = 28;
+      var iw = W - L - R, ih = H - T - B;
+      var fs = Math.max(9, Math.round(W / 36));
+      var lw2 = Math.max(2, fs * 0.22);
+      var cr = (Math.max(3, fs * 0.3)).toFixed(1), cs = Math.max(1.4, fs * 0.16);
+      var rx = Math.max(1.5, fs * 0.12);
+      var leftMax = opt.leftMax || 350000, leftMin = opt.leftMin || 0, leftStep = opt.leftStep || 50000;
+      var rightMax = opt.rightMax || 700000, rightMin = opt.rightMin || 0, rightStep = opt.rightStep || 100000;
+      var n = labels.length;
+      var barCount = bars.length;
+      var groupW = iw / n;
+      var barW = Math.min(Math.max(8, fs * 0.7), groupW * 0.55 / barCount);
+      function X(i){ return L + groupW * (i + 0.5); }
+      function YL(v){ return T + ih - (v - leftMin) / (leftMax - leftMin) * ih; }
+      function YR(v){ return T + ih - (v - rightMin) / (rightMax - rightMin) * ih; }
+
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;">';
+      // 水平网格线 + 左侧 Y 轴文字
+      for (var t = leftMin; t <= leftMax; t += leftStep){
+        var gy = YL(t);
+        s += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#eee" stroke-width="1" stroke-dasharray="3 3"/>';
+        s += '<text x="' + (L - 6) + '" y="' + (gy + 3) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="end">' + (t >= 1000 ? (t / 1000).toFixed(t % 1000 === 0 ? 0 : 1) + 'k' : t) + '</text>';
+      }
+      // 右侧 Y 轴文字
+      for (var t2 = rightMin; t2 <= rightMax; t2 += rightStep){
+        var gy2 = YR(t2);
+        s += '<text x="' + (W - R + 6) + '" y="' + (gy2 + 3) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="start">' + (t2 >= 1000 ? (t2 / 1000).toFixed(t2 % 1000 === 0 ? 0 : 1) + 'k' : t2) + '</text>';
+      }
+      // 单位
+      if (opt.leftUnit) s += '<text x="' + (L - 6) + '" y="' + (T - 12) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="end">' + opt.leftUnit + '</text>';
+      if (opt.rightUnit) s += '<text x="' + (W - R + 6) + '" y="' + (T - 12) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="start">' + opt.rightUnit + '</text>';
+      // X 轴文字
+      labels.forEach(function(lb, i){
+        s += '<text x="' + X(i) + '" y="' + (H - 8) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="middle">' + lb + '</text>';
+      });
+      // 柱状图（按系列分组）
+      bars.forEach(function(bar, bi){
+        s += '<g class="series-grp" data-series="' + (bar.name || ('bar' + bi)) + '">';
+        bar.data.forEach(function(v, i){
+          var gx = X(i) - (barCount * barW) / 2 + bi * barW + barW * 0.08;
+          var bh = (v - leftMin) / (leftMax - leftMin) * ih;
+          var by = T + ih - bh;
+          var tip = window.__ctipHtml(bar.name, [{color: bar.color, k: labels[i], v: fmtNum(v) + (opt.leftUnit || '')}]);
+          s += '<rect x="' + gx + '" y="' + by + '" width="' + (barW * 0.84) + '" height="' + bh + '" rx="' + rx + '" fill="' + bar.color + '" opacity="0.9" data-tip=\'' + tip + '\'/>';
+        });
+        s += '</g>';
+      });
+      // 折线（按系列分组）
+      var pts = line.data.map(function(v, i){ return {x: X(i), y: YR(v)}; });
+      var lineD = smoothPath(pts);
+      s += '<g class="series-grp" data-series="' + (line.name || 'line') + '">';
+      s += '<path d="' + lineD + '" fill="none" stroke="' + line.color + '" stroke-width="' + lw2 + '" stroke-linejoin="round" stroke-linecap="round"/>';
+      pts.forEach(function(p, i){
+        var tip = window.__ctipHtml(line.name, [{color: line.color, k: labels[i], v: fmtNum(line.data[i]) + (opt.rightUnit || '')}]);
+        s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + cr + '" fill="' + line.color + '" stroke="#fff" stroke-width="' + cs + '" data-tip=\'' + tip + '\'/>';
+        s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (Math.max(10, fs * 0.7)).toFixed(1) + '" fill="transparent" data-tip=\'' + tip + '\'/>';
+      });
+      s += '</g>';
+      s += '</svg>';
+      el.innerHTML = s;
+    }
+
+    // 浅色柱状图（分项/分区用电）—— 截图风：顶部圆角、高亮最大值、顶部浮层
+    function svgBar(elId, labels, values, opt){
+      opt = opt || {};
+      var el = document.getElementById(elId);
+      if (!el) return;
+      var W = Math.max(280, Math.min((el.clientWidth || 320), 760));
+      var H = Math.round(Math.min(Math.max(W * 0.53, 170), 300));
+      var L = 36, R = 12, T = 34, B = 28;
+      var iw = W - L - R, ih = H - T - B;
+      var fs = Math.max(9, Math.round(W / 36));
+      var max = Math.max.apply(null, values.concat([1]));
+      var step = opt.step || Math.ceil(max / 4 / 10) * 10;
+      var niceMax = step * 4;
+      var n = values.length;
+      var slot = iw / n;
+      var bw = Math.max(8, Math.min(24, slot * 0.5));
+      var baseColor = opt.color || '#66A6FF';
+      var highlightColor = opt.highlightColor || '#2563FF';
+      function X(i){ return L + i * slot + (slot - bw) / 2; }
+      function Y(v){ return T + ih - v / niceMax * ih; }
+
+      // 颜色明暗调整，用于渐变
+      function shade(hex, p){
+        hex = hex.replace('#','');
+        var r = parseInt(hex.substr(0,2),16), g = parseInt(hex.substr(2,2),16), b = parseInt(hex.substr(4,2),16);
+        var f = function(c){ return Math.max(0, Math.min(255, Math.round(c + 255 * p))); };
+        return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')';
+      }
+
+      var maxIdx = 0;
+      values.forEach(function(v, i){ if (v > values[maxIdx]) maxIdx = i; });
+
+      var gidBase = 'g_' + elId + '_base';
+      var gidMax = 'g_' + elId + '_max';
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;">';
+      // 渐变定义（每图唯一 id，避免同页冲突）
+      s += '<defs>';
+      s += '<linearGradient id="' + gidBase + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shade(baseColor, 0.20) + '"/><stop offset="1" stop-color="' + shade(baseColor, -0.12) + '"/></linearGradient>';
+      s += '<linearGradient id="' + gidMax + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shade(highlightColor, 0.20) + '"/><stop offset="1" stop-color="' + shade(highlightColor, -0.12) + '"/></linearGradient>';
+      s += '</defs>';
+      // 水平网格线（虚线）
+      for (var t = 0; t <= niceMax; t += step){
+        var gy = Y(t);
+        s += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#E8E8E8" stroke-width="1" stroke-dasharray="4 4"/>';
+      }
+      // 底部基线
+      s += '<line x1="' + L + '" y1="' + (T + ih) + '" x2="' + (W - R) + '" y2="' + (T + ih) + '" stroke="#E8E8E8" stroke-width="1"/>';
+      // 柱状图
+      values.forEach(function(v, i){
+        var bx = X(i), bh = v / niceMax * ih, by = Y(v), bb = T + ih;
+        var r = Math.min(6, bw * 0.22);
+        var isMax = i === maxIdx;
+        var fill = isMax ? 'url(#' + gidMax + ')' : 'url(#' + gidBase + ')';
+        var d = 'M ' + bx + ',' + bb +
+                ' L ' + bx + ',' + (by + r) +
+                ' A ' + r + ',' + r + ' 0 0 1 ' + (bx + r) + ',' + by +
+                ' L ' + (bx + bw - r) + ',' + by +
+                ' A ' + r + ',' + r + ' 0 0 1 ' + (bx + bw) + ',' + (by + r) +
+                ' L ' + (bx + bw) + ',' + bb + ' Z';
+        var barTip = window.__ctipHtml(labels[i], [{k:'数值', v: fmtNum(v) + (opt.unit || '')}]);
+        s += '<path d="' + d + '" fill="' + fill + '" data-tip=\'' + barTip + '\'/>';
+        // X 轴文字
+        s += '<text x="' + (bx + bw / 2) + '" y="' + (H - 8) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="middle">' + labels[i] + '</text>';
+        // 最大值顶部浮层
+        if (isMax){
+          var tipVal = v.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+          var tipW = Math.max(56, tipVal.length * fs * 0.72 + 16);
+          var tipH = fs + 14;
+          var tipX = bx + bw / 2 - tipW / 2;
+          var tipY = Math.max(4, by - tipH - 10);
+          tipX = Math.max(L, Math.min(tipX, W - R - tipW));
+          var triX = bx + bw / 2;
+          var triY = tipY + tipH;
+          s += '<rect x="' + tipX + '" y="' + tipY + '" width="' + tipW + '" height="' + tipH + '" rx="6" fill="rgba(255,255,255,0.96)" stroke="#E8E8E8" stroke-width="1"/>';
+          s += '<text x="' + (tipX + tipW / 2) + '" y="' + (tipY + tipH / 2 + fs * 0.35) + '" font-size="' + fs + '" fill="#3A4252" text-anchor="middle" font-weight="600">' + tipVal + '</text>';
+          s += '<path d="M ' + (triX - 5) + ',' + triY + ' L ' + triX + ',' + (triY + 5) + ' L ' + (triX + 5) + ',' + triY + ' Z" fill="rgba(255,255,255,0.96)"/>';
+        }
+      });
+      s += '</svg>';
+      el.innerHTML = s;
+    }
+
+    // ===== 数据 =====
+    // 实时用能监控：X 轴显示 3 个时段，内部 9 个数据点
+    var rtLabels = ['06:00','08:00','10:00','12:00','14:00','16:00','18:00','20:00','22:00'];
+    var rtShowIndex = [0, 4, 8];
+    var rtShowLabels = ['06:00-08:00','11:00-14:00','17:00-20:00'];
+    var powerRt = [120, 260, 480, 520, 180, 200, 420, 380, 210];
+    var waterRt = [0.3, 0.7, 1.4, 1.8, 0.9, 0.6, 1.2, 1.5, 0.8];
+
+    // 月度节能统计
+    var saveLabels = ['6月','7月','8月','9月','10月','11月'];
+    var lastYear = [30000, 32000, 28000, 26000, 34000, 30000];
+    var thisYear = [27000, 29000, 25000, 22000, 30000, 24000];
+    var yoySave = [10, 9, 11, 15, 12, 20];
+
+    // 分项用电统计
+    var itemLabels = ['照明','空调','动力','特殊','其他'];
+    var itemVals = [35, 42, 18, 3, 2];
+
+    // 分区用电统计
+    var zoneLabels = ['A栋','B栋','C栋','D栋','E栋','公共'];
+    var zoneVals = [182, 236, 148, 210, 96, 124];
+
+    // 企业用能排行
+    var entElec = [
+      {name:'湖南冠导光电有限责任公司', val:18198.8, pct:49, unit:'kW·h'},
+      {name:'湖南华克通科技股份有限公司', val:16631, pct:45, unit:'kW·h'},
+      {name:'湖南省网安基地科技有限公司', val:727, pct:2, unit:'kW·h'},
+      {name:'圣湘生物科技股份有限公司', val:685, pct:2, unit:'kW·h'},
+      {name:'湖南京辙科技有限公司', val:582, pct:2, unit:'kW·h'}
+    ];
+    var entWater = [
+      {name:'湖南冠导光电有限责任公司', val:286.5, pct:38, unit:'m³'},
+      {name:'湖南华克通科技股份有限公司', val:241.2, pct:32, unit:'m³'},
+      {name:'湖南京辙科技有限公司', val:98.6, pct:13, unit:'m³'},
+      {name:'圣湘生物科技股份有限公司', val:72.4, pct:10, unit:'m³'},
+      {name:'湖南省网安基地科技有限公司', val:41.3, pct:7, unit:'m³'}
+    ];
+
+    // ===== 初始化 =====
+    function renderCharts(){
+      // 实时用能监控
+      var displayLabels = rtLabels.map(function(lb, i){
+        var idx = rtShowIndex.indexOf(i);
+        return idx >= 0 ? rtShowLabels[idx] : '';
+      });
+      svgLineDualY('chartRealtime', displayLabels, [
+        {name:'用电', color:'#1677FF', yAxis:'left', data:powerRt},
+        {name:'用水', color:'#13c2c2', yAxis:'right', data:waterRt}
+      ], {
+        leftMax: 600, leftStep: 100, leftUnit: 'kW·h',
+        rightMax: 1.8, rightStep: 0.3, rightUnit: 'm³',
+        showIndex: rtShowIndex
+      });
+
+      // 月度节能统计
+      svgBarLine('chartSaveYoY', saveLabels,
+        [
+          {name:'去年', color:'#13c2c2', data:lastYear},
+          {name:'今年', color:'#FFA940', data:thisYear}
+        ],
+        {name:'同比节能', color:'#1677FF', data:yoySave},
+        {
+          leftMax: 40000, leftStep: 5000, leftUnit: 'kW·h',
+          rightMax: 25, rightStep: 5, rightUnit: '%'
+        }
+      );
+
+      // 分项用电统计
+      svgBar('chartItem', itemLabels, itemVals, {color:'#66A6FF', highlightColor:'#2563FF'});
+
+      // 分区用电统计
+      svgBar('chartZone', zoneLabels, zoneVals, {color:'#66A6FF', highlightColor:'#2563FF'});
+
+      window.__bindTips('chartRealtime');
+      window.__bindTips('chartSaveYoY');
+      window.__bindTips('chartItem');
+      window.__bindTips('chartZone');
+    }
+
+    var _rt;
+    window.addEventListener('resize', function(){
+      clearTimeout(_rt);
+      _rt = setTimeout(renderCharts, 150);
+    });
+
+    (function init(){
+      renderCharts();
+      // 图例点击显隐对应数据系列
+      window.__bindLegend('chartRealtime', document.querySelector('#chartRealtime').closest('.chart-card').querySelector('.chart-legend'));
+      window.__bindLegend('chartSaveYoY', document.querySelector('#chartSaveYoY').closest('.chart-card').querySelector('.chart-legend'));
+      // 企业用能排行（默认用电）
+      renderRank('elec');
+    })();
+
+    function renderRank(type){
+      var data = type === 'elec' ? entElec : entWater;
+      var max = Math.max.apply(null, data.map(function(d){ return d.val; }));
+      var html = '';
+      data.forEach(function(d, i){
+        var pct = Math.max(5, d.val / max * 100);
+        html += '<div class="rank-item">' +
+          '<div class="rank-no' + (i === 0 ? ' top' : '') + '">NO.' + (i + 1) + '</div>' +
+          '<div class="rank-info">' +
+            '<div class="rank-name">' + d.name + '</div>' +
+            '<div class="rank-bar-bg"><div class="rank-bar" style="width:' + pct + '%;"></div></div>' +
+          '</div>' +
+          '<div class="rank-val">' + d.val.toLocaleString() + '<small>' + d.unit + '</small></div>' +
+          '<div class="rank-pct">' + d.pct + '%</div>' +
+        '</div>';
+      });
+      document.getElementById('entRank').innerHTML = html;
+    }
+
+    function switchRank(type){
+      document.querySelectorAll('.ent-tabs .lv-pill').forEach(function(el){
+        el.classList.toggle('active', el.dataset.type === type);
+      });
+      renderRank(type);
+    }
+  </script>
+
+  <!-- ============ 底部 TabBar ============ -->
+  <div class="tab-bar">
+    <div class="tab-item" onclick="goTo('home.html')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="tab-item" onclick="goTo('profile.html')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+  <script src="park-switch.js"></script>
+</body>
+</html>

@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>招商租赁 - 智慧微园区</title>
+  <style>
+    /* 页面独有 body padding */
+    body { padding: calc(56px + var(--safe-top)) 0 calc(24px + var(--safe-bottom)); }
+    .content { padding: 16px var(--edge-x); }
+
+    /* 顶部指标卡（Glassmorphism 磨砂玻璃：左深右浅渐变 + 半透明 + 毛玻璃质感） */
+    .overview-card {
+      position: relative; overflow: hidden;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      min-height: 88px;
+      display: flex; flex-direction: column; justify-content: center;
+      align-items: stretch;
+      text-align: left;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.55);
+      border: 1px solid rgba(255,255,255,0.5);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+    .overview-card .metric-main { position: relative; z-index: 2; }
+    .overview-card .metric-value {
+      font-size: 1.5rem; font-weight: 800; color: #2E3645; line-height: 1.15;
+    }
+    .overview-card .metric-value .unit {
+      font-size: 0.8125rem; font-weight: 600; color: rgba(58,66,82,0.75); margin-left: 4px;
+    }
+    .overview-card .metric-label {
+      font-size: 0.8125rem; color: rgba(58,66,82,0.78); margin-top: 5px;
+    }
+    .overview-card .metric-sub {
+      font-size: 0.6875rem; color: rgba(58,66,82,0.6); margin-top: 2px;
+    }
+    .overview-card.blue   { background: linear-gradient(90deg, rgba(74,140,255,0.50) 0%, rgba(140,184,255,0.34) 55%, rgba(214,233,255,0.15) 100%); color: #3E7BE0; }
+    .overview-card.orange { background: linear-gradient(90deg, rgba(255,154,69,0.50) 0%, rgba(255,201,138,0.34) 55%, rgba(255,228,204,0.15) 100%); color: #F0862E; }
+    .overview-card.green  { background: linear-gradient(90deg, rgba(41,196,140,0.50) 0%, rgba(126,214,170,0.34) 55%, rgba(214,245,229,0.15) 100%); color: #1BA672; }
+    .overview-card.cyan   { background: linear-gradient(90deg, rgba(19,194,194,0.50) 0%, rgba(99,214,214,0.34) 55%, rgba(214,245,245,0.15) 100%); color: #13A8A8; }
+    .overview-card.red    { background: linear-gradient(90deg, rgba(255,99,99,0.50) 0%, rgba(255,158,158,0.34) 55%, rgba(255,224,224,0.15) 100%); color: #E04848; }
+
+    /* 顶部招商资源指标卡 */
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .res-tile {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(22, 119, 255, 0.22);
+    }
+    .res-tile::after {
+      content: '';
+      position: absolute;
+      top: -30px;
+      right: -30px;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .res-tile .rt-name { font-size: 0.8125rem; color: rgba(255, 255, 255, 0.85); font-weight: 500; }
+    .res-tile .rt-num {
+      font-size: 1.375rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 6px 0 2px;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+    }
+    .res-tile .rt-unit { font-size: 0.6875rem; color: rgba(255, 255, 255, 0.7); }
+
+    /* 信息卡轮播（园区介绍 / 区位优势 / 服务优势） */
+    .info-carousel {
+      position: relative;
+      background: linear-gradient(180deg, #0B4FD4 0%, #5BA8FF 100%);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.12);
+      overflow: hidden;
+      margin-bottom: 12px;
+      transition: height 0.35s ease;
+    }
+    .info-carousel::before {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      background: url('assets/carousel-bg-iso.png') no-repeat right bottom / contain;
+      background-size: contain;
+      opacity: 0.85;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .info-track {
+      display: flex;
+      align-items: flex-start;
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+    .info-slide {
+      position: relative;
+      z-index: 1;
+      min-width: 100%;
+      padding: 16px 20px 30px;
+      box-sizing: border-box;
+    }
+    .info-head {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      color: #FFFFFF;
+    }
+    .info-head .icon-wrap {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+    .info-head svg { width: 18px; height: 18px; fill: #FFFFFF; }
+    .info-text { font-size: 0.875rem; color: rgba(255,255,255,0.85); line-height: 1.75; }
+
+    .info-dots {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 10px;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+    .info-dots .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.55);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .info-dots .dot.active {
+      width: 20px;
+      border-radius: 4px;
+      background: #FFFFFF;
+      box-shadow: 0 0 6px rgba(255,255,255,0.5);
+    }
+    .info-track {
+      touch-action: pan-y;
+      cursor: grab;
+    }
+    .info-track.dragging {
+      cursor: grabbing;
+      transition: none;
+    }
+
+    /* 合同到期预警 完善信息 */
+    .expiry-total { font-size: 0.8125rem; color: var(--text-secondary); white-space: nowrap; }
+    .expiry-total b { color: var(--danger); font-size: 1rem; margin: 0 2px; }
+    .expiry-detail {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      line-height: 1.6;
+    }
+    .expiry-detail b { color: var(--text); }
+    .expiry-legend {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ex-legend-item {
+      display: flex;
+      align-items: center;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      transition: background 0.2s;
+    }
+    .ex-legend-item:active { background: var(--bg); }
+    .ex-legend-item .ex-l { flex: 1; }
+    .ex-legend-item .ex-v { color: var(--text); font-weight: 600; margin-left: 8px; }
+    .ex-legend-item .ex-p { width: 54px; text-align: right; color: var(--primary); font-weight: 600; }
+
+    /* 柱状图动画与交互 */
+    @keyframes barGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    .bar-rect {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: barGrow 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .bar-interactive { cursor: pointer; }
+    @media (prefers-reduced-motion: reduce) {
+      .bar-rect { animation: none; }
+    }
+
+    /* 图表切换按钮 */
+    .chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .chart-head .chart-title { margin-bottom: 0; flex: 1; }
+    .chart-toggle {
+      display: inline-flex;
+      background: var(--bg);
+      border-radius: var(--radius-round);
+      padding: 3px;
+      border: 1px solid var(--border);
+    }
+    .chart-toggle .tg-btn {
+      height: 26px;
+      padding: 0 12px;
+      border-radius: var(--radius-round);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chart-toggle .tg-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(22, 119, 255, 0.25);
+    }
+
+    /* 横向条形图（企业规模） */
+    .hbar-wrap { padding: 4px 0; }
+    .hbar-item { margin-bottom: 12px; }
+    .hbar-item:last-child { margin-bottom: 0; }
+    .hbar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+    .hbar-label .hbar-val { color: var(--text); font-weight: 600; }
+    .hbar-track {
+      height: 10px;
+      border-radius: 5px;
+      background: var(--border-light);
+      overflow: hidden;
+    }
+    .hbar-fill {
+      height: 100%;
+      border-radius: 5px;
+      background: linear-gradient(90deg, var(--primary-light), var(--primary));
+      transition: width 0.6s ease;
+    }
+
+    /* 合并指标面板（参照图片：标签在上、数值在下、横向均分、带分隔线） */
+    .metric-panel { margin-bottom: 12px; padding: 0; overflow: hidden; }
+    .metric-panel-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      padding: 22px 12px;
+      text-align: left;
+    }
+    .mp-item {
+      display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px;
+      padding-left: 12px;
+      position: relative;
+    }
+    .mp-icon {
+      width: 34px; height: 34px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9px;
+      background: #F4F7FB;
+      flex-shrink: 0;
+    }
+    .mp-icon svg { width: 22px; height: 22px; display: block; }
+    .mp-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+    /* 项与项之间竖向分隔线 */
+    .mp-item:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      right: 0; top: 18%;
+      width: 1px; height: 64%;
+      background: linear-gradient(180deg, transparent, #E8ECF0 50%, transparent);
+    }
+    .mp-label { font-size: 0.8125rem; color: #8A94A6; font-weight: 500; letter-spacing: 0.5px; }
+    .mp-value { font-size: 1.375rem; color: #2E3645; font-weight: 800; line-height: 1.15; }
+    .mp-unit { font-size: 0.8125rem; color: #8A94A6; font-weight: 600; margin-left: 3px; }
+    @media (max-width: 600px) {
+      .metric-panel-row { grid-template-columns: repeat(2, 1fr); gap: 0; padding: 16px 8px; }
+      .mp-item { padding-left: 14px; }
+      .mp-item:nth-child(2)::after { display: none; }
+      .mp-item:nth-child(1), .mp-item:nth-child(2) { border-bottom: 1px solid #F0F2F5; padding-bottom: 14px; }
+      .mp-item:nth-child(3), .mp-item:nth-child(4) { padding-top: 14px; }
+      .mp-value { font-size: 1.25rem; }
+    }
+
+    /* 甜甜圈图容器 */
+    .donut-row { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
+    .donut-row .chart-box { flex: 0 0 auto; min-width: 0; max-width: 200px; }
+    .donut-row .chart-legend { flex: 1 1 160px; min-width: 0; max-width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; }
+    .chart-legend.legend-bottom { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #eee; justify-content: center; }
+    @media (max-width: 480px) {
+      .donut-row { flex-direction: column; }
+      .donut-row .chart-legend { flex-basis: auto; grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* 复用公共 .donut-center-text 作为环形图中心文字覆盖层 */
+    .donut-box { position: relative; }
+    .donut-box .donut-center-text {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .metric-sub { font-size: 0.6875rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ===== 图表统一交互层 ===== */
+    .chart-tip { position: fixed; z-index: 9999; display: none; pointer-events: none; max-width: 240px; padding: 8px 10px; box-sizing: border-box; background: rgba(28,32,42,0.94); color: #fff; font-size: 12px; line-height: 1.55; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.22); }
+    .chart-tip .ct-name { font-weight: 600; margin-bottom: 3px; font-size: 12.5px; }
+    .chart-tip .ct-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .chart-tip .ct-row .ct-k { opacity: 0.8; display: inline-flex; align-items: center; gap: 5px; }
+    .chart-tip .ct-row .ct-v { font-weight: 600; }
+    .chart-tip .ct-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .series-grp { transition: opacity .15s; }
+    .legend-item { user-select: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .legend-item .legend-dot { flex-shrink: 0; }
+    .legend-item.toggleable { cursor: pointer; }
+    .legend-item.off { opacity: 0.4; }
+    .legend-item.off .legend-dot { background: #bbb !important; }
+
+    /* 园区招商资源图 */
+    .info-map-wrap {
+      position: relative;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: rgba(0,0,0,0.15);
+      cursor: zoom-in;
+      margin-top: 4px;
+    }
+    .info-map-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: transform 0.3s;
+    }
+    .info-map-img:hover { transform: scale(1.02); }
+
+    /* 图片放大预览层 */
+    .map-preview-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 99999;
+      background: rgba(0,0,0,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s, visibility 0.25s;
+    }
+    .map-preview-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    .map-preview-overlay img {
+      max-width: 95vw;
+      max-height: 95vh;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+    .map-preview-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      font-size: 20px;
+      line-height: 34px;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s;
+    }
+    .map-preview-close:hover { background: rgba(255,255,255,0.35); }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="nav-title">招商租赁</div>
+      <div class="nav-right"></div>
+    </div>
+
+
+    <!-- 园区介绍 / 区位优势 / 服务优势（轮播面板，置于导航栏下方顶部） -->
+    <div class="info-carousel" style="margin:16px 16px 12px; border-radius:var(--radius);">
+      <div class="info-track" id="infoTrack">
+        <div class="info-slide">
+          <div class="info-head">
+            园区介绍
+          </div>
+          <div class="info-text">智慧微园区位于国家级新区核心地带，规划占地 86.5 万㎡，聚焦新一代信息技术、生物医药、智能制造等产业，已建成标准化厂房、研发大楼及综合配套载体，是集研发、生产、生活于一体的现代化产业社区。</div>
+        </div>
+        <div class="info-slide">
+          <div class="info-head">
+            区位优势
+          </div>
+          <div class="info-text">紧邻城市主干道与地铁口，15 分钟直达高铁站，30 分钟通达机场；周边汇聚高校、科研院所与产业上下游配套，人才与供应链资源充沛，物流通达性极佳。</div>
+        </div>
+        <div class="info-slide">
+          <div class="info-head">
+            服务优势
+          </div>
+          <div class="info-text">提供一站式企业服务：工商注册、政策申报、融资对接、人才引育、物业运维全流程代办；配备智慧IOC运营中心，7×24 小时响应，园区管家贴身服务。</div>
+        </div>
+        <div class="info-slide">
+          <div class="info-head">
+            园区招商资源图
+          </div>
+          <div class="info-map-wrap">
+            <img class="info-map-img" src="assets/park-resource-map.png" alt="园区招商资源图" onclick="openMapPreview(this)">
+          </div>
+        </div>
+      </div>
+      <div class="info-dots">
+        <span class="dot active" onclick="goSlide(0)"></span>
+        <span class="dot" onclick="goSlide(1)"></span>
+        <span class="dot" onclick="goSlide(2)"></span>
+        <span class="dot" onclick="goSlide(3)"></span>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- 1. 园区招商资源（合并面板） -->
+      <div class="chart-card metric-panel">
+        <div class="metric-panel-row">
+          <div class="mp-item">
+            <span class="mp-icon"><svg viewBox="0 0 1024 1024"><defs><linearGradient id="mpArea" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4A8CFF"/><stop offset="100%" stop-color="#B8D4FF"/></linearGradient></defs><path fill="url(#mpArea)" d="M128 192h768v640H128zM128 320h768M320 320v512M704 320v512"/></svg></span>
+            <div class="mp-text">
+              <div class="mp-label">园区面积</div>
+              <div class="mp-value">72,344<span class="mp-unit">㎡</span></div>
+            </div>
+          </div>
+          <div class="mp-item">
+            <span class="mp-icon"><svg viewBox="0 0 1024 1024"><defs><linearGradient id="mpHouse" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#13C2C2"/><stop offset="100%" stop-color="#87E8E8"/></linearGradient></defs><path fill="url(#mpHouse)" d="M512 128 128 384v512h768V384zM352 896V544h320v352H352z"/></svg></span>
+            <div class="mp-text">
+              <div class="mp-label">房源数量</div>
+              <div class="mp-value">1,304<span class="mp-unit">套</span></div>
+            </div>
+          </div>
+          <div class="mp-item">
+            <span class="mp-icon"><svg viewBox="0 0 1024 1024"><defs><linearGradient id="mpRent" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF9A45"/><stop offset="100%" stop-color="#FFD9A8"/></linearGradient></defs><path fill="url(#mpRent)" d="M192 832V384l320-224 320 224v448h-224V544H416v288z"/></svg></span>
+            <div class="mp-text">
+              <div class="mp-label">已出租面积</div>
+              <div class="mp-value">70,323<span class="mp-unit">㎡</span></div>
+            </div>
+          </div>
+          <div class="mp-item">
+            <span class="mp-icon"><svg viewBox="0 0 1024 1024"><defs><linearGradient id="mpEnt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#52C41A"/><stop offset="100%" stop-color="#B7EB8F"/></linearGradient></defs><path fill="url(#mpEnt)" d="M512 96c-178 0-320 142-320 320 0 122 68 228 168 282v236h304V698c100-54 168-160 168-282 0-178-142-320-320-320z"/></svg></span>
+            <div class="mp-text">
+              <div class="mp-label">入驻企业</div>
+              <div class="mp-value">323<span class="mp-unit">家</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 合同到期预警整合图表 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">合同到期预警</div>
+          <div class="expiry-total">共 <b>136</b> 份 · 单位：份</div>
+        </div>
+        <div class="chart-box"><div id="chartExpiry"></div></div>
+        <div class="expiry-detail" id="expiryDetail">共 <b>136</b> 份合同即将到期，点击柱条或下方条目查看区间明细</div>
+        <div class="expiry-legend" id="expiryLegend"></div>
+      </div>
+
+      <!-- 3. 入驻企业规模 -->
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">入驻企业规模</div></div>
+        <div class="hbar-wrap" id="scaleChart"></div>
+      </div>
+
+      <!-- 5. 入驻企业领域数量占比 -->
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">入驻企业领域数量占比</div></div>
+        <div class="donut-row">
+          <div class="chart-box donut-box"><div id="chartField"></div>
+            <div class="donut-center-text"><div class="big">323</div><div class="small">家企业</div></div>
+          </div>
+          <div class="chart-legend" id="legendField"></div>
+        </div>
+      </div>
+
+      <!-- 6. 各月不同类型用房租赁套数 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">各月不同类型用房租赁套数</div>
+        </div>
+        <div class="chart-box"><div id="chartLease"></div></div>
+        <div class="chart-legend legend-bottom">
+          <div class="legend-item"><span class="legend-dot" style="background:#1677FF;"></span>写字楼</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#FF4D4F;"></span>厂房</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#FAAD14;"></span>宿舍</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#52C41A;"></span>店铺</div>
+        </div>
+      </div>
+
+      <!-- 7. 房源空置面积与套数占比 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">房源空置面积与套数占比</div>
+          <div class="chart-toggle">
+            <button class="tg-btn active" onclick="switchVacant('area', this)">面积</button>
+            <button class="tg-btn" onclick="switchVacant('count', this)">数量</button>
+          </div>
+        </div>
+        <div class="donut-row">
+          <div class="chart-box donut-box"><div id="chartVacant"></div>
+            <div class="donut-center-text" id="vacantCenter"><div class="big">7,668</div><div class="small">空置面积(㎡)</div></div>
+          </div>
+          <div class="chart-legend" id="legendVacant"></div>
+        </div>
+      </div>
+
+      <!-- 8. 各年份用房计租均价趋势 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">各年份用房计租均价趋势</div>
+        </div>
+        <div class="chart-box"><div id="chartPrice"></div></div>
+        <div class="chart-legend legend-bottom">
+          <div class="legend-item"><span class="legend-dot" style="background:#1677FF;"></span>写字楼</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#FF4D4F;"></span>厂房</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#FAAD14;"></span>宿舍</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#52C41A;"></span>店铺</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- 图片放大预览层 -->
+  <div class="map-preview-overlay" id="mapPreview" onclick="closeMapPreview()">
+    <button class="map-preview-close" onclick="closeMapPreview()">&times;</button>
+    <img id="mapPreviewImg" src="" alt="园区招商资源图">
+  </div>
+
+  <script>
+    // ==================== 图表统一交互层（共享） ====================
+    (function(){
+      var tip=document.getElementById('chartTip');
+      if(!tip){ tip=document.createElement('div'); tip.id='chartTip'; tip.className='chart-tip'; document.body.appendChild(tip); }
+      window.fmtNum=function(v){ if(typeof v!=='number') return v; return v.toLocaleString(undefined,{maximumFractionDigits:2}); };
+      function escAttr(str){ return String(str).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      window.__ctipHtml=function(name, rows){
+        var h='<div class="ct-name">'+escAttr(name)+'</div>';
+        (rows||[]).forEach(function(r){ h+='<div class="ct-row"><span class="ct-k">'+(r.color?'<span class="ct-dot" style="background:'+r.color+'"></span>':'')+escAttr(r.k)+'</span><span class="ct-v">'+escAttr(r.v)+'</span></div>'; });
+        return h;
+      };
+      window.__ctip=function(html, x, y){ tip.innerHTML=html; tip.style.display='block'; var tw=tip.offsetWidth, th=tip.offsetHeight; var nx=x+14, ny=y+14; if(nx+tw>window.innerWidth-8) nx=x-tw-14; if(ny+th>window.innerHeight-8) ny=y-th-14; tip.style.left=nx+'px'; tip.style.top=ny+'px'; };
+      window.__ctipHide=function(){ tip.style.display='none'; };
+      window.__bindTips=function(elId){ var el=document.getElementById(elId); if(!el) return; var svg=el.querySelector('svg'); if(!svg) return; svg.querySelectorAll('[data-tip]').forEach(function(node){ node.style.cursor='pointer'; node.addEventListener('mousemove', function(e){ window.__ctip(node.getAttribute('data-tip'), e.clientX, e.clientY); }); node.addEventListener('mouseleave', function(){ window.__ctipHide(); }); }); };
+      window.__bindLegend=function(elId, legendEl){ if(!legendEl) return; legendEl.querySelectorAll('.legend-item[data-series]').forEach(function(item){ item.classList.add('toggleable'); item.addEventListener('click', function(){ var key=item.getAttribute('data-series'); var el=document.getElementById(elId); if(!el) return; var grp=el.querySelector('g[data-series="'+key+'"]'); var off=item.classList.toggle('off'); if(grp){ grp.style.display=off?'none':''; } window.__ctipHide(); }); }); };
+      window.__toggleDonut=function(elId, label){ var el=document.getElementById(elId); if(!el||!el.__donutData) return; el.__donutHidden[label]=!el.__donutHidden[label]; svgDonut(elId, el.__donutData, el.__donutOpt); window.__bindTips(elId); };
+      window.__bindDonutLegend=function(elId, legendEl){ if(!legendEl) return; legendEl.querySelectorAll('.legend-item[data-donut]').forEach(function(item){ item.classList.add('toggleable'); item.addEventListener('click', function(){ var key=item.getAttribute('data-donut'); var lbl=item.getAttribute('data-label'); window.__toggleDonut(key, lbl); var el=document.getElementById(key); item.classList.toggle('off', !!(el&&el.__donutHidden&&el.__donutHidden[lbl])); window.__ctipHide(); }); }); };
+    })();
+
+    function showToast(msg){
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(function(){ el.classList.remove('show'); }, 2000);
+    }
+
+    /* 园区招商资源图放大预览 */
+    function openMapPreview(imgEl){
+      var overlay = document.getElementById('mapPreview');
+      var previewImg = document.getElementById('mapPreviewImg');
+      previewImg.src = imgEl.src;
+      overlay.classList.add('show');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeMapPreview(){
+      var overlay = document.getElementById('mapPreview');
+      overlay.classList.remove('show');
+      document.body.style.overflow = '';
+    }
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape') closeMapPreview();
+    });
+
+    /* 通用 SVG 折线图 */
+    function svgLine(elId, labels, series, opt){
+      opt = opt || {};
+      var el = document.getElementById(elId);
+      if (!el) return;
+      var W = Math.max(280, Math.min((el.clientWidth || 320), 760));
+      var H = Math.round(Math.min(Math.max(W * 0.56, 170), 320));
+      var L = 34, R = 14, T = 16, B = 28, iw = W - L - R, ih = H - T - B;
+      var fs = Math.max(10, Math.round(W / 32));
+      var lw = Math.max(1.8, fs * 0.22);
+      var cr = (fs * 0.3).toFixed(1), cs = Math.max(1.4, fs * 0.16);
+      var all = [];
+      series.forEach(function(s){ s.data.forEach(function(v){ all.push(v); }); });
+      var max = Math.max.apply(null, all.concat([1]));
+      var min = opt.min != null ? opt.min : 0;
+      if (max === min) max = min + 1;
+      var n = labels.length;
+      function X(i){ return L + (n <= 1 ? iw / 2 : iw * i / (n - 1)); }
+      function Y(v){ return T + ih - (v - min) / (max - min) * ih; }
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;">';
+      for (var g = 0; g <= 4; g++){
+        var gy = T + ih * g / 4;
+        s += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#eee" stroke-width="1"/>';
+      }
+      labels.forEach(function(lb, i){
+        if (n > 6 && i % 2 !== 0 && i !== n - 1) return;
+        s += '<text x="' + X(i) + '" y="' + (H - 8) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="middle">' + lb + '</text>';
+      });
+      series.forEach(function(se){
+        var key = se.name || 's';
+        var pts = se.data.map(function(v, i){ return X(i) + ',' + Y(v); }).join(' ');
+        s += '<g class="series-grp" data-series="' + key + '">';
+        if (opt.area !== false){
+          var area = 'M' + L + ',' + (T + ih) + ' L' + se.data.map(function(v, i){ return X(i) + ',' + Y(v); }).join(' L') + ' L' + (W - R) + ',' + (T + ih) + ' Z';
+          s += '<path d="' + area + '" fill="' + se.color + '" opacity="0.08"/>';
+        }
+        s += '<polyline points="' + pts + '" fill="none" stroke="' + se.color + '" stroke-width="' + lw + '" stroke-linejoin="round" stroke-linecap="round"/>';
+        se.data.forEach(function(v, i){
+          var tip = window.__ctipHtml(key, [{ color: se.color, k: labels[i], v: fmtNum(v) + (se.unit || opt.unit || '') }]);
+          s += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="' + cr + '" fill="#fff" stroke="' + se.color + '" stroke-width="' + cs + '" data-tip=\'' + tip + '\'/>';
+          s += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="' + (Math.max(10, fs * 0.7)).toFixed(1) + '" fill="transparent" data-tip=\'' + tip + '\'/>';
+        });
+        s += '</g>';
+      });
+      s += '</svg>';
+      el.innerHTML = s;
+    }
+
+    /* 通用 SVG 柱状图 */
+    function svgBar(elId, labels, series, opt){
+      opt = opt || {};
+      var el = document.getElementById(elId);
+      if (!el) return;
+      var W = Math.max(280, Math.min((el.clientWidth || 320), 760));
+      var H = Math.round(Math.min(Math.max(W * 0.56, 170), 320));
+      var L = 28, R = 10, T = 16, B = 28, iw = W - L - R, ih = H - T - B;
+      var fs = Math.max(10, Math.round(W / 32));
+      var rx = Math.max(2, fs * 0.16);
+      var max = Math.max.apply(null, [].concat.apply([], series.map(function(s){ return s.data; })).concat([1]));
+      var n = labels.length, gap = Math.min(10, iw / n * 0.3), bw = (iw / n - gap) / series.length;
+      function X(i, j){ return L + i * (iw / n) + gap / 2 + bw * j; }
+      function Y(v){ return T + ih - v / max * ih; }
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;">';
+      for (var g = 0; g <= 4; g++){
+        var gy = T + ih * g / 4;
+        s += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#eee" stroke-width="1"/>';
+      }
+      series.forEach(function(se, si){
+        var key = se.name || 's';
+        s += '<g class="series-grp" data-series="' + key + '">';
+        se.data.forEach(function(v, i){
+          var bx = X(i, si), bh = v / max * ih, by = Y(v);
+          var rectCls = 'bar-rect' + (opt.interactive ? ' bar-interactive' : '');
+          var rectId = opt.interactive ? (' id="bar-' + elId + '-' + i + '"') : '';
+          var rectOnclick = opt.interactive ? (' onclick="selectExpiry(' + i + ')"') : '';
+          var tip = window.__ctipHtml(key, [{ color: se.color, k: labels[i], v: fmtNum(v) + (opt.unit || '') }]);
+          s += '<rect class="' + rectCls + '"' + rectId + ' x="' + bx + '" y="' + by + '" width="' + (bw - 2) + '" height="' + bh + '" rx="' + rx + '" fill="' + se.color + '"' + rectOnclick + ' data-tip=\'' + tip + '\'/>';
+          if (opt.showValue){
+            s += '<text x="' + (bx + (bw - 2) / 2) + '" y="' + (by - 5) + '" font-size="' + fs + '" fill="#3A4252" text-anchor="middle" font-weight="600">' + v + '</text>';
+          }
+        });
+        s += '</g>';
+      });
+      labels.forEach(function(lb, i){
+        if (n > 6 && i % 2 !== 0 && i !== n - 1) return;
+        s += '<text x="' + (L + i * (iw / n) + iw / n / 2) + '" y="' + (H - 8) + '" font-size="' + fs + '" fill="#8A94A6" text-anchor="middle">' + lb + '</text>';
+      });
+      s += '</svg>';
+      el.innerHTML = s;
+    }
+
+    /* 通用 SVG 环形图（支持发光阴影与段间距） */
+    function svgDonut(elId, data, opt){
+      opt = opt || {};
+      var el = document.getElementById(elId);
+      if (!el) return;
+      el.__donutOpt = opt; el.__donutData = data; if (!el.__donutHidden) el.__donutHidden = {};
+      var dlist = data.filter(function(d){ return !el.__donutHidden[d.label]; });
+      var size = Math.max(120, Math.min(Math.round((el.clientWidth || 150) * 0.7), 180));
+      var cx = size / 2, cy = size / 2, r = size / 2 - 12, sw = Math.max(12, size * 0.12);
+      var cfs = Math.round(size * 0.13), csfs = Math.round(size * 0.075);
+      var total = data.reduce(function(a, b){ return a + b.value; }, 0) || 1;
+      var soft = opt.softShadow === true;
+      var gap = (opt.gap != null ? opt.gap : (soft ? 2.5 : 0));
+      var s = '<svg viewBox="0 0 ' + size + ' ' + size + '" width="100%" style="max-width:200px;display:block;margin:0 auto;">';
+      if (soft){
+        s += '<defs>';
+        dlist.forEach(function(d, i){
+          s += '<filter id="donutGlow-' + elId + '-' + i + '" x="-50%" y="-50%" width="200%" height="200%">' +
+               '<feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/>' +
+               '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+               '</filter>';
+        });
+        s += '</defs>';
+      }
+      var off = 0, C = 2 * Math.PI * r;
+      dlist.forEach(function(d, i){
+        var len = d.value / total * C;
+        var drawLen = Math.max(0.5, len - gap);
+        var pct = (d.value / total * 100).toFixed(1);
+        var tip = window.__ctipHtml(d.label, [{ k: '数值', v: fmtNum(d.value) }, { k: '占比', v: pct + '%' }]);
+        var filter = soft ? ' filter="url(#donutGlow-' + elId + '-' + i + ')"' : '';
+        s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + (d.color || '#1677FF') + '" stroke-width="' + sw + '" stroke-dasharray="' + drawLen + ' ' + C + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"' + filter + ' data-tip=\'' + tip + '\' style="cursor:pointer;"/>';
+        off += len;
+      });
+      if (opt.center != null){
+        s += '<text x="' + cx + '" y="' + (cy - 2) + '" font-size="' + cfs + '" fill="#3A4252" text-anchor="middle" font-weight="600">' + opt.center + '</text>';
+      }
+      if (opt.centerSub){
+        s += '<text x="' + cx + '" y="' + (cy + 16) + '" font-size="' + csfs + '" fill="#8A94A6" text-anchor="middle">' + opt.centerSub + '</text>';
+      }
+      s += '</svg>';
+      el.innerHTML = s;
+    }
+
+    /* 横向条形图渲染（企业规模） */
+    function renderHBar(elId, data){
+      var el = document.getElementById(elId);
+      if (!el) return;
+      var max = Math.max.apply(null, data.map(function(d){ return d.value; }).concat([1]));
+      var html = data.map(function(d){
+        var pct = (d.value / max * 100).toFixed(1);
+        return '<div class="hbar-item">' +
+          '<div class="hbar-label"><span>' + d.label + '</span><span class="hbar-val">' + d.value + ' 家</span></div>' +
+          '<div class="hbar-track"><div class="hbar-fill" style="width:' + pct + '%;background:' + (d.color || '') + '"></div></div>' +
+        '</div>';
+      }).join('');
+      el.innerHTML = html;
+    }
+
+    /* 数据 */
+    // 2. 合同到期预警
+    var expiryLabels = ['7天内', '15天内', '30天内'];
+    var expiryValues = [18, 42, 76];
+    var expiryTotal = expiryValues.reduce(function(a, b){ return a + b; }, 0);
+
+    // 4. 入驻企业规模
+    var scaleData = [
+      { label: '少于50人', value: 38, color: 'linear-gradient(90deg, #69B1FF, #1677FF)' },
+      { label: '50-150人', value: 86, color: 'linear-gradient(90deg, #69B1FF, #1677FF)' },
+      { label: '150-500人', value: 112, color: 'linear-gradient(90deg, #69B1FF, #1677FF)' },
+      { label: '500-1000人', value: 54, color: 'linear-gradient(90deg, #69B1FF, #1677FF)' },
+      { label: '1000-5000人', value: 26, color: 'linear-gradient(90deg, #69B1FF, #1677FF)' },
+      { label: '5000-10000人', value: 5, color: 'linear-gradient(90deg, #69B1FF, #1677FF)' },
+      { label: '10000人以上', value: 2, color: 'linear-gradient(90deg, #69B1FF, #1677FF)' }
+    ];
+
+    // 5. 入驻企业领域数量占比
+    var fieldData = [
+      { label: '新材料', value: 58, color: '#1677FF' },
+      { label: '医疗', value: 72, color: '#FF7A45' },
+      { label: '计算机', value: 96, color: '#9254DE' },
+      { label: '电子信息', value: 48, color: '#52C41A' },
+      { label: '科研', value: 64, color: '#13C2C2' },
+      { label: '新零售', value: 36, color: '#FAAD14' },
+      { label: '军工', value: 24, color: '#FF4D4F' },
+      { label: '电商', value: 42, color: '#F759AB' }
+    ];
+
+    // 6. 各月不同类型用房租赁套数
+    var months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    var leaseOffice = [42, 45, 43, 40, 52, 48, 46, 44, 38, 36, 34, 32];
+    var leaseFactory = [55, 53, 58, 56, 36, 38, 40, 42, 55, 54, 53, 52];
+    var leaseDorm = [18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+    var leaseShop = [28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17];
+
+    // 7. 房源空置（面积 / 数量）
+    var vacantAreaData = [
+      { label: '0-100㎡', value: 1866, color: '#1677FF' },
+      { label: '100-200㎡', value: 1456, color: '#FF7A45' },
+      { label: '200-500㎡', value: 2110, color: '#9254DE' },
+      { label: '500-1000㎡', value: 1524, color: '#52C41A' },
+      { label: '1000㎡以上', value: 712, color: '#13C2C2' }
+    ];
+    var vacantCountData = [
+      { label: '0-100㎡', value: 68, color: '#1677FF' },
+      { label: '100-200㎡', value: 54, color: '#FF7A45' },
+      { label: '200-500㎡', value: 62, color: '#9254DE' },
+      { label: '500-1000㎡', value: 38, color: '#52C41A' },
+      { label: '1000㎡以上', value: 16, color: '#13C2C2' }
+    ];
+    var vacantMode = 'area';
+
+    // 8. 各年份用房计租均价趋势
+    var years = ['2017','2018','2019','2020','2021','2022'];
+    var priceOffice = [28, 32, 34, 33, 36, 42];
+    var priceFactory = [36, 52, 50, 58, 64, 90];
+    var priceDorm = [12, 16, 20, 22, 24, 28];
+    var priceShop = [8, 12, 14, 18, 22, 30];
+
+    function renderVacant(){
+      var data = vacantMode === 'area' ? vacantAreaData : vacantCountData;
+      var total = data.reduce(function(a, b){ return a + b.value; }, 0);
+      var center = vacantMode === 'area' ? '7,668' : '238';
+      var sub = vacantMode === 'area' ? '空置面积(㎡)' : '空置数量(套)';
+      svgDonut('chartVacant', data, { softShadow: true });
+      document.getElementById('vacantCenter').innerHTML = '<div class="big">' + center + '</div><div class="small">' + sub + '</div>';
+      document.getElementById('legendVacant').innerHTML = data.map(function(d){
+        var pct = (d.value / total * 100).toFixed(1);
+        return '<div class="legend-item" data-donut="chartVacant" data-label="' + d.label + '"><span class="legend-dot" style="background:' + d.color + ';"></span>' + d.label + '<span style="color:#333;font-weight:600;margin-left:8px;">' + d.value + ' (' + pct + '%)</span></div>';
+      }).join('');
+    }
+
+    function switchVacant(mode, btn){
+      vacantMode = mode;
+      document.querySelectorAll('.chart-toggle .tg-btn').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      renderVacant();
+      window.__bindTips('chartVacant');
+      window.__bindDonutLegend('chartVacant', document.getElementById('legendVacant'));
+    }
+
+    /* 合同到期预警：图例与交互 */
+    function renderExpiryLegend(){
+      var html = expiryLabels.map(function(lb, i){
+        var pct = (expiryValues[i] / expiryTotal * 100).toFixed(1);
+        return '<div class="ex-legend-item" onclick="selectExpiry(' + i + ')">' +
+          '<span class="legend-dot" style="background:#1677FF;"></span>' +
+          '<span class="ex-l">' + lb + '到期</span>' +
+          '<span class="ex-v">' + expiryValues[i] + ' 份</span>' +
+          '<span class="ex-p">' + pct + '%</span>' +
+        '</div>';
+      }).join('');
+      document.getElementById('expiryLegend').innerHTML = html;
+    }
+
+    function selectExpiry(i){
+      var svg = document.getElementById('chartExpiry').querySelector('svg');
+      if (svg){
+        var rects = svg.querySelectorAll('.bar-interactive');
+        rects.forEach(function(r, idx){
+          if (idx === i){
+            r.style.opacity = '1';
+            r.setAttribute('stroke', '#0958D9');
+            r.setAttribute('stroke-width', '2');
+          } else {
+            r.style.opacity = '0.3';
+            r.setAttribute('stroke', 'none');
+          }
+        });
+      }
+      var pct = (expiryValues[i] / expiryTotal * 100).toFixed(1);
+      document.getElementById('expiryDetail').innerHTML = '<b>' + expiryLabels[i] + '到期</b>：' + expiryValues[i] + ' 份，占比 <b>' + pct + '%</b>';
+      document.querySelectorAll('.ex-legend-item').forEach(function(el, idx){
+        el.style.background = (idx === i) ? 'var(--primary-bg)' : '';
+      });
+    }
+
+    /* 信息卡轮播（园区介绍 / 区位优势 / 服务优势） */
+    var infoCur = 0, infoTimer = null;
+    function applyTransform(offsetPct){
+      var track = document.getElementById('infoTrack');
+      if (!track) return;
+      track.style.transform = 'translateX(calc(' + (-infoCur * 100) + '% + ' + offsetPct + 'px))';
+    }
+    function goSlide(idx){
+      var n = 4;
+      infoCur = ((idx % n) + n) % n;
+      var track = document.getElementById('infoTrack');
+      if (track) track.style.transform = 'translateX(' + (-infoCur * 100) + '%)';
+      document.querySelectorAll('.info-dots .dot').forEach(function(d, i){ d.classList.toggle('active', i === infoCur); });
+      fitInfoHeight();
+      restartInfoTimer();
+    }
+    function fitInfoHeight(){
+      var carousel = document.querySelector('.info-carousel');
+      var track = document.getElementById('infoTrack');
+      if (!carousel || !track) return;
+      var slide = track.children[infoCur];
+      if (!slide) return;
+      carousel.style.height = (slide.offsetHeight + 24) + 'px';
+    }
+    function restartInfoTimer(){
+      if (infoTimer) clearInterval(infoTimer);
+      infoTimer = setInterval(function(){ goSlide(infoCur + 1); }, 3000);
+    }
+    (function initInfoCarousel(){
+      var el = document.getElementById('infoTrack');
+      if (!el) return;
+      var startX = 0, dragging = false, width = 0, offset = 0;
+
+      function down(x){
+        dragging = true;
+        startX = x;
+        width = el.clientWidth || 1;
+        offset = 0;
+        if (infoTimer) clearInterval(infoTimer);
+        el.classList.add('dragging');
+      }
+      function move(x){
+        if (!dragging) return;
+        offset = x - startX;
+        // 跟手：限制在第一页和最后一页时不越界拉拽
+        if ((infoCur === 0 && offset > 0) || (infoCur === 3 && offset < 0)) offset = offset * 0.35;
+        applyTransform(offset);
+      }
+      function up(){
+        if (!dragging) return;
+        dragging = false;
+        el.classList.remove('dragging');
+        var threshold = Math.min(60, width * 0.18);
+        if (offset < -threshold) goSlide(infoCur + 1);
+        else if (offset > threshold) goSlide(infoCur - 1);
+        else goSlide(infoCur);
+      }
+
+      // 触屏滑动
+      el.addEventListener('touchstart', function(e){ down(e.touches[0].clientX); }, { passive: true });
+      el.addEventListener('touchmove', function(e){ move(e.touches[0].clientX); }, { passive: true });
+      el.addEventListener('touchend', up, { passive: true });
+      // 鼠标拖拽（桌面预览）
+      el.addEventListener('mousedown', function(e){ e.preventDefault(); down(e.clientX); });
+      window.addEventListener('mousemove', function(e){ move(e.clientX); });
+      window.addEventListener('mouseup', up);
+
+      restartInfoTimer();
+      fitInfoHeight();
+    })();
+
+    function renderCharts(){
+      // 2. 合同到期预警
+      svgBar('chartExpiry', expiryLabels, [
+        { name: '到期合同', color: '#1677FF', data: expiryValues }
+      ], { showValue: true, interactive: true });
+      // 5. 入驻企业领域数量占比
+      svgDonut('chartField', fieldData, { softShadow: true });
+      // 6. 各月不同类型用房租赁套数
+      svgLine('chartLease', months, [
+        { name: '写字楼', color: '#1677FF', data: leaseOffice },
+        { name: '厂房', color: '#FF4D4F', data: leaseFactory },
+        { name: '宿舍', color: '#FAAD14', data: leaseDorm },
+        { name: '店铺', color: '#52C41A', data: leaseShop }
+      ]);
+      // 7. 房源空置
+      renderVacant();
+      // 8. 各年份用房计租均价趋势
+      svgLine('chartPrice', years, [
+        { name: '写字楼', color: '#1677FF', data: priceOffice },
+        { name: '厂房', color: '#FF4D4F', data: priceFactory },
+        { name: '宿舍', color: '#FAAD14', data: priceDorm },
+        { name: '店铺', color: '#52C41A', data: priceShop }
+      ]);
+
+      window.__bindTips('chartLease');
+      window.__bindTips('chartPrice');
+      window.__bindTips('chartExpiry');
+      window.__bindTips('chartVacant');
+      window.__bindTips('chartField');
+    }
+
+    var _rt;
+    window.addEventListener('resize', function(){
+      clearTimeout(_rt);
+      _rt = setTimeout(function(){ renderCharts(); fitInfoHeight(); }, 150);
+    });
+
+    (function init(){
+      renderCharts();
+      renderExpiryLegend();
+
+      // 4. 入驻企业规模
+      renderHBar('scaleChart', scaleData);
+      document.getElementById('legendField').innerHTML = fieldData.map(function(d){
+        return '<div class="legend-item" data-donut="chartField" data-label="' + d.label + '"><span class="legend-dot" style="background:' + d.color + ';"></span>' + d.label + '<span style="color:#333;font-weight:600;margin-left:8px;">' + d.value + ' 家</span></div>';
+      }).join('');
+
+      window.__bindDonutLegend('chartVacant', document.getElementById('legendVacant'));
+      window.__bindDonutLegend('chartField', document.getElementById('legendField'));
+    })();
+  </script>
+
+  <!-- ============ 底部 TabBar ============ -->
+  <div class="tab-bar">
+    <div class="tab-item" onclick="goTo('home.html')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="tab-item" onclick="goTo('profile.html')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+
+  <script>
+    function goTo(url){ window.location.href = url; }
+  </script>
+  <script src="park-switch.js"></script>
+</body>
+</html>

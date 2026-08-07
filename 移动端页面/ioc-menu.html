@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>园区 IOC - 智慧微园区</title>
+  <style>
+    /* 页面独有 body padding（与 ioc-access.html 保持一致） */
+    body { padding: calc(56px + var(--safe-top)) 0 calc(24px + var(--safe-bottom)) }
+
+    /* 内容区 */
+    .content { padding: 16px var(--edge-x); }
+    /* 子菜单卡片 */
+    .menu-card {
+      background: var(--card); border-radius: var(--radius); padding: 16px;
+      box-shadow: var(--shadow); margin-bottom: 16px;
+      display: flex; align-items: center; cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .menu-card:active { transform: scale(0.99); }
+    .menu-icon {
+      width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center; margin-right: 14px; flex-shrink: 0;
+      background: none !important; border-radius: 0 !important;
+    }
+    .menu-icon svg { width: 44px; height: 44px; }
+    .menu-info { flex: 1; }
+    .menu-name { font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .menu-desc { font-size: 0.8125rem; color: var(--text-muted); }
+    .menu-arrow { margin-left: 8px; }
+    .menu-arrow svg { width: 20px; height: 20px; fill: #ccc; }
+
+    </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <!-- 顶部导航 -->
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="nav-title">园区 IOC</div>
+      <div class="nav-right"></div>
+    </div>
+
+
+    <!-- 子菜单：园区IOC 七大模块 -->
+    <div class="content">
+      <div class="menu-card card-base" onclick="goTo('ioc-situation.html')">
+        <div class="menu-icon">
+          <svg viewBox="0 0 48 48">
+            <defs>
+              <linearGradient id="mi-sit" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6EC8FF"/><stop offset="100%" stop-color="#2B7DE9"/></linearGradient>
+              <filter id="ms-sit" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2B7DE9" flood-opacity="0.28"/></filter>
+            </defs>
+            <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#mi-sit)" filter="url(#ms-sit)"/>
+            <rect x="10" y="10" width="14" height="11" rx="2.5" fill="#fff" opacity=".9"/>
+            <rect x="26" y="10" width="12" height="5" rx="1.5" fill="#fff" opacity=".65"/>
+            <rect x="26" y="18" width="12" height="5" rx="1.5" fill="#fff" opacity=".55"/>
+            <rect x="10" y="24" width="14" height="5" rx="1.5" fill="#fff" opacity=".7"/>
+            <rect x="26" y="24" width="12" height="11" rx="2.5" fill="#fff" opacity=".85"/>
+          </svg>
+        </div>
+        <div class="menu-info">
+          <div class="menu-name">综合态势</div>
+          <div class="menu-desc">园区人数、面积、设备与能耗总览</div>
+        </div>
+        <div class="menu-arrow"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+      </div>
+
+      <div class="menu-card card-base" onclick="goTo('ioc-access.html')">
+        <div class="menu-icon">
+          <svg viewBox="0 0 48 48">
+            <defs>
+              <linearGradient id="mi-acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7FE8A8"/><stop offset="100%" stop-color="#2AB859"/></linearGradient>
+              <filter id="ms-acc" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2AB859" flood-opacity="0.28"/></filter>
+            </defs>
+            <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#mi-acc)" filter="url(#ms-acc)"/>
+            <circle cx="19" cy="18" r="5.5" fill="#fff" opacity=".95"/>
+            <path d="M9 34a7 7 0 0 1 14 0" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/>
+            <circle cx="32" cy="20" r="4" fill="#fff" opacity=".75"/>
+            <path d="M26 33a5.5 5.5 0 0 1 11 0" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".65"/>
+          </svg>
+        </div>
+        <div class="menu-info">
+          <div class="menu-name">便捷通行</div>
+          <div class="menu-desc">人车出入记录与车位实况</div>
+        </div>
+        <div class="menu-arrow"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+      </div>
+
+      <div class="menu-card card-base" onclick="goTo('ioc-public.html')">
+        <div class="menu-icon">
+          <svg viewBox="0 0 48 48">
+            <defs>
+              <linearGradient id="mi-pub" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFB86C"/><stop offset="100%" stop-color="#F07822"/></linearGradient>
+              <filter id="ms-pub" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#F07822" flood-opacity="0.28"/></filter>
+            </defs>
+            <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#mi-pub)" filter="url(#ms-pub)"/>
+            <path d="M24 14c-4 0-7 3-7 6 0 1.5.5 3 1.4 4L18 30h12l-.4-6c.9-1 1.4-2.5 1.4-4 0-3-3-6-7-6z" fill="#fff" opacity=".9"/>
+            <rect x="17" y="32" width="14" height="3" rx="1.5" fill="#fff" opacity=".65"/>
+          </svg>
+        </div>
+        <div class="menu-info">
+          <div class="menu-name">公共服务</div>
+          <div class="menu-desc">温湿度、工单与车位服务</div>
+        </div>
+        <div class="menu-arrow"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+      </div>
+
+      <div class="menu-card card-base" onclick="goTo('ioc-security.html')">
+        <div class="menu-icon">
+          <svg viewBox="0 0 48 48">
+            <defs>
+              <linearGradient id="mi-sec" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF8A9C"/><stop offset="100%" stop-color="#E84D5A"/></linearGradient>
+              <filter id="ms-sec" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#E84D5A" flood-opacity="0.28"/></filter>
+            </defs>
+            <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#mi-sec)" filter="url(#ms-sec)"/>
+            <path d="M24 10l-10 4.5v7c0 6 4.5 11.5 10 13 5.5-1.5 10-7 10-13v-7L24 10z" fill="#fff" opacity=".9"/>
+            <path d="M20 23l3 3 5-6" stroke="#E84D5A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </div>
+        <div class="menu-info">
+          <div class="menu-name">综合安防</div>
+          <div class="menu-desc">告警、监控与消防管理</div>
+        </div>
+        <div class="menu-arrow"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+      </div>
+
+      <div class="menu-card card-base" onclick="goTo('ioc-device.html')">
+        <div class="menu-icon">
+          <svg viewBox="0 0 48 48">
+            <defs>
+              <linearGradient id="mi-dev" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5EC4FF"/><stop offset="100%" stop-color="#1BA3E8"/></linearGradient>
+              <filter id="ms-dev" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1BA3E8" flood-opacity="0.28"/></filter>
+            </defs>
+            <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#mi-dev)" filter="url(#ms-dev)"/>
+            <rect x="13" y="12" width="22" height="15" rx="3" fill="#fff" opacity=".9"/>
+            <circle cx="17" cy="19.5" r="1.5" fill="#1BA3E8" opacity=".7"/>
+            <circle cx="21.5" cy="19.5" r="1.5" fill="#1BA3E8" opacity=".7"/>
+            <circle cx="26" cy="19.5" r="1.5" fill="#1BA3E8" opacity=".7"/>
+            <circle cx="30.5" cy="19.5" r="1.5" fill="#1BA3E8" opacity=".7"/>
+            <rect x="18" y="30" width="12" height="3" rx="1.5" fill="#fff" opacity=".65"/>
+            <rect x="21" y="34" width="6" height="4" rx="1.5" fill="#fff" opacity=".55"/>
+          </svg>
+        </div>
+        <div class="menu-info">
+          <div class="menu-name">设备设施</div>
+          <div class="menu-desc">设备在线离线与告警运行</div>
+        </div>
+        <div class="menu-arrow"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+      </div>
+
+      <div class="menu-card card-base" onclick="goTo('ioc-energy.html')">
+        <div class="menu-icon">
+          <svg viewBox="0 0 48 48">
+            <defs>
+              <linearGradient id="mi-ene" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFB347"/><stop offset="100%" stop-color="#F57C00"/></linearGradient>
+              <filter id="ms-ene" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#F57C00" flood-opacity="0.28"/></filter>
+            </defs>
+            <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#mi-ene)" filter="url(#ms-ene)"/>
+            <path d="M27 12l-8 14h6l-2 10 9-14h-6l3-10z" fill="#fff" opacity=".95"/>
+          </svg>
+        </div>
+        <div class="menu-info">
+          <div class="menu-name">能耗管理</div>
+          <div class="menu-desc">用能概况、趋势与能耗排行</div>
+        </div>
+        <div class="menu-arrow"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+      </div>
+
+      <div class="menu-card card-base" onclick="goTo('ioc-investment.html')">
+        <div class="menu-icon">
+          <svg viewBox="0 0 48 48">
+            <defs>
+              <linearGradient id="mi-inv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#B388FF"/><stop offset="100%" stop-color="#7B61FF"/></linearGradient>
+              <filter id="ms-inv" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#7B61FF" flood-opacity="0.28"/></filter>
+            </defs>
+            <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#mi-inv)" filter="url(#ms-inv)"/>
+            <rect x="13" y="14" width="22" height="20" rx="3.5" fill="#fff" opacity=".9"/>
+            <line x1="18" y1="21" x2="30" y2="21" stroke="#7B61FF" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+            <line x1="18" y1="26" x2="26" y2="26" stroke="#7B61FF" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+            <circle cx="29" cy="11" r="4" fill="#fff" opacity=".85"/>
+            <path d="M29 8v6M26 11h6" stroke="#7B61FF" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".75"/>
+          </svg>
+        </div>
+        <div class="menu-info">
+          <div class="menu-name">招商租赁</div>
+          <div class="menu-desc">园区资源、租赁与合同统计</div>
+        </div>
+        <div class="menu-arrow"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+      </div>
+    </div>
+
+    <!-- 底部 TabBar -->
+    <div class="tab-bar">
+      <div class="tab-item" onclick="goTo('home.html')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>首页</span>
+      </div>
+      <div class="tab-item" onclick="goTo('profile.html')">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+        <span>我的</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(function() { el.classList.remove('show'); }, 2000);
+    }
+    function goTo(url) { window.location.href = url; }
+  </script>
+  <script src="park-switch.js"></script>
+</body>
+</html>

@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>运营商表单 - 智慧微园区</title>
+  <style>
+    body { padding: calc(56px + var(--safe-top)) 0 calc(80px + var(--safe-bottom)) }
+    .content { padding: 16px var(--edge-x); }
+    .form-card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .form-section-title { font-size: 0.9375rem; font-weight: 600; color: var(--text); margin-bottom: 14px; padding-left: 10px; position: relative; }
+    .form-section-title::before { content: ''; position: absolute; left: 0; top: 4px; width: 3px; height: 16px; background: linear-gradient(180deg, var(--primary-light), var(--primary)); border-radius: 2px; }
+    .form-item { margin-bottom: 18px; }
+    .form-item:last-child { margin-bottom: 0; }
+    .form-label { display: block; font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 8px; }
+    .form-label .required { color: var(--danger); margin-right: 4px; }
+    .form-input, .form-select, .form-textarea { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 12px; font-size: 0.9375rem; outline: none; background: #fff; color: var(--text); }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(22, 119, 255,0.1); }
+    .form-textarea { padding: 10px 12px; min-height: 90px; resize: none; }
+    .form-error { font-size: 0.75rem; color: var(--danger); margin-top: 4px; display: none; }
+    .form-error.show { display: block; }
+    .form-tip { font-size: 0.75rem; color: var(--danger); margin-top: 4px; }
+
+    /* 单选组（统一 radio-dot 样式） */
+    .radio-group { display: flex; flex-wrap: wrap; gap: 12px; }
+    .radio-item { display: inline-flex; align-items: center; cursor: pointer; font-size: 0.9375rem; color: var(--text); }
+    .radio-item input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .radio-dot { width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 50%; margin-right: 6px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+    .radio-dot::after { content: ''; width: 8px; height: 8px; background: var(--primary); border-radius: 50%; transform: scale(0); transition: transform 0.15s; }
+    .radio-item input:checked + .radio-dot { border-color: var(--primary); }
+    .radio-item input:checked + .radio-dot::after { transform: scale(1); }
+
+    /* 系统授权 —— 字段名 + 不限制/限制 单选，选限制才显示输入框/下拉框 */
+    .form-section-title.required { display: inline-flex; align-items: center; }
+    .form-section-title.required::before { content: '*'; color: var(--danger); margin-right: 4px; position: static; width: auto; height: auto; background: none; }
+    .auth-block { margin-bottom: 16px; }
+    .auth-block:last-child { margin-bottom: 0; }
+    .auth-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .auth-head .form-label { margin-bottom: 0; }
+    .auth-input { width: 100%; min-height: 40px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 12px; font-size: 0.9375rem; outline: none; background: #fff; color: var(--text); appearance: none; -webkit-appearance: none; }
+    .auth-input:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(22,119,255,0.1); }
+    .auth-input.hidden { display: none; }
+
+    /* 树形资源配置 */
+    .resource-tree { border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; padding: 8px 12px; }
+    .tree-list { list-style: none; margin: 0; padding: 0; }
+    .tree-children { list-style: none; margin: 0; padding-left: 22px; display: none; }
+    .tree-children.expanded { display: block; }
+    .tree-node { display: flex; align-items: center; padding: 9px 0; border-bottom: 1px solid #f5f5f5; }
+    .tree-node:last-child { border-bottom: none; }
+    .tree-toggle { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; margin-right: 6px; transition: transform 0.2s; color: var(--text-secondary); }
+    .tree-toggle.expanded { transform: rotate(90deg); }
+    .tree-toggle.leaf { visibility: hidden; }
+    .tree-check { width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 4px; margin-right: 8px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+    .tree-check.checked { background: var(--primary); border-color: var(--primary); }
+    .tree-check.half { background: var(--primary); border-color: var(--primary); opacity: 0.5; }
+    .tree-check svg { width: 12px; height: 12px; stroke: #fff; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; display: none; }
+    .tree-check.checked svg, .tree-check.half svg { display: block; }
+    .tree-label { font-size: 0.9375rem; color: var(--text); flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="nav-title" id="pageTitle">新增运营商</div>
+      <div class="nav-right"></div>
+    </div>
+
+
+    <div class="content">
+      <div class="form-card">
+        <form id="operatorForm" autocomplete="off">
+          <!-- 基础信息 -->
+          <div class="form-section-title">基础信息</div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>运营商名称</label>
+            <input type="text" class="form-input" id="name" placeholder="请输入运营商名称">
+            <div class="form-error" id="nameError">请输入运营商名称</div>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>运营商联系人</label>
+            <input type="text" class="form-input" id="contact" placeholder="请输入运营商联系人">
+            <div class="form-error" id="contactError">请输入运营商联系人</div>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>联系人手机号码</label>
+            <input type="tel" class="form-input" id="phone" placeholder="请输入联系人手机号码">
+            <div class="form-tip">手机号用来接收短信通知，请勿随便填写</div>
+            <div class="form-error" id="phoneError">请输入正确的手机号</div>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>登录账号</label>
+            <input type="text" class="form-input" id="loginAccount" placeholder="请输入登录账号">
+            <div class="form-error" id="loginAccountError">请输入登录账号</div>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label">邮箱</label>
+            <input type="email" class="form-input" id="email" placeholder="请输入邮箱">
+          </div>
+
+          <div class="form-item">
+            <label class="form-label">省市区</label>
+            <input type="text" class="form-input" id="region" placeholder="请选择省市区">
+          </div>
+
+          <div class="form-item">
+            <label class="form-label">详细地址</label>
+            <input type="text" class="form-input" id="address" placeholder="请输入详细地址">
+          </div>
+
+          <div class="form-item">
+            <label class="form-label">备注</label>
+            <textarea class="form-textarea" id="remark" placeholder="请输入备注"></textarea>
+          </div>
+
+          <!-- 系统授权 -->
+          <div class="form-section-title required">系统授权</div>
+          <div class="form-item">
+            <div class="auth-block">
+              <div class="auth-head">
+                <label class="form-label">运营商个数限制</label>
+                <div class="radio-group">
+                  <label class="radio-item"><input type="radio" name="operatorLimit" value="unlimited" checked onchange="toggleAuthInput('operatorLimit')"><span class="radio-dot"></span>不限制</label>
+                  <label class="radio-item"><input type="radio" name="operatorLimit" value="limit" onchange="toggleAuthInput('operatorLimit')"><span class="radio-dot"></span>限制</label>
+                </div>
+              </div>
+              <input type="text" class="auth-input hidden" id="operatorLimitInput" placeholder="请输入个数" inputmode="numeric">
+            </div>
+
+            <div class="auth-block">
+              <div class="auth-head">
+                <label class="form-label">支持创建的租户类型</label>
+                <div class="radio-group">
+                  <label class="radio-item"><input type="radio" name="tenantType" value="unlimited" checked onchange="toggleAuthInput('tenantType')"><span class="radio-dot"></span>不限制</label>
+                  <label class="radio-item"><input type="radio" name="tenantType" value="limit" onchange="toggleAuthInput('tenantType')"><span class="radio-dot"></span>限制</label>
+                </div>
+              </div>
+              <select class="auth-input hidden" id="tenantTypeInput">
+                <option value="" disabled selected>请选择租户类型</option>
+                <option value="enterprise">企业租户</option>
+                <option value="personal">个人租户</option>
+                <option value="government">政府租户</option>
+                <option value="institution">机构租户</option>
+              </select>
+            </div>
+
+            <div class="auth-block">
+              <div class="auth-head">
+                <label class="form-label">租户个数限制</label>
+                <div class="radio-group">
+                  <label class="radio-item"><input type="radio" name="tenantLimit" value="unlimited" checked onchange="toggleAuthInput('tenantLimit')"><span class="radio-dot"></span>不限制</label>
+                  <label class="radio-item"><input type="radio" name="tenantLimit" value="limit" onchange="toggleAuthInput('tenantLimit')"><span class="radio-dot"></span>限制</label>
+                </div>
+              </div>
+              <input type="text" class="auth-input hidden" id="tenantLimitInput" placeholder="请输入个数" inputmode="numeric">
+            </div>
+
+            <div class="auth-block">
+              <div class="auth-head">
+                <label class="form-label">系统授权时长</label>
+                <div class="radio-group">
+                  <label class="radio-item"><input type="radio" name="authDuration" value="unlimited" checked onchange="toggleAuthInput('authDuration')"><span class="radio-dot"></span>不限制</label>
+                  <label class="radio-item"><input type="radio" name="authDuration" value="limit" onchange="toggleAuthInput('authDuration')"><span class="radio-dot"></span>限制</label>
+                </div>
+              </div>
+              <input type="text" class="auth-input hidden" id="authDurationInput" placeholder="如：1年 / 6个月 / 365天" readonly onclick="showDurationPicker()">
+            </div>
+
+            <div class="auth-block">
+              <div class="auth-head">
+                <label class="form-label">自定义应用个数</label>
+                <div class="radio-group">
+                  <label class="radio-item"><input type="radio" name="appLimit" value="unlimited" checked onchange="toggleAuthInput('appLimit')"><span class="radio-dot"></span>不限制</label>
+                  <label class="radio-item"><input type="radio" name="appLimit" value="limit" onchange="toggleAuthInput('appLimit')"><span class="radio-dot"></span>限制</label>
+                </div>
+              </div>
+              <input type="text" class="auth-input hidden" id="appLimitInput" placeholder="请输入个数" inputmode="numeric">
+            </div>
+          </div>
+
+          <!-- 资源配置 -->
+          <div class="form-section-title">资源配置</div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>资源配置</label>
+            <div class="resource-tree" id="resourceTree"></div>
+            <div class="form-error" id="resourceError">请至少选择一项资源配置</div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn-cancel" onclick="history.back()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>取消</button>
+      <button class="btn-submit" id="saveBtn" onclick="saveForm()"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>确定</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var LS_DATA_KEY = 'operatorMockData';
+    function getData() { return JSON.parse(localStorage.getItem(LS_DATA_KEY) || '[]'); }
+    function saveData(list) { localStorage.setItem(LS_DATA_KEY, JSON.stringify(list)); }
+    function getParam(name) {
+      var search = window.location.search;
+      if (!search) return '';
+      var reg = new RegExp('[?&]' + name + '=([^&#]*)');
+      var match = reg.exec(search);
+      return match ? decodeURIComponent(match[1]) : '';
+    }
+    function showToast(msg) { var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},2000); }
+
+    var editId = getParam('id');
+    var isEdit = !!editId;
+
+    function getRadioVal(name) {
+      var el = document.querySelector('input[name="' + name + '"]:checked');
+      return el ? el.value : '';
+    }
+    function setRadioVal(name, val) {
+      var els = document.querySelectorAll('input[name="' + name + '"]');
+      els.forEach(function(el){ el.checked = (el.value === val); });
+    }
+    function getRadioValue(name) { return getRadioVal(name); }
+    function setRadioValue(name, val) { setRadioVal(name, val); }
+
+    // 系统授权：限制/不限制 切换时显示/隐藏输入框
+    var AUTH_FIELDS = {
+      operatorLimit: 'operatorLimitInput',
+      tenantType: 'tenantTypeInput',
+      tenantLimit: 'tenantLimitInput',
+      authDuration: 'authDurationInput',
+      appLimit: 'appLimitInput'
+    };
+    function toggleAuthInput(name) {
+      var input = document.getElementById(AUTH_FIELDS[name]);
+      if (!input) return;
+      var isLimit = (document.querySelector('input[name="' + name + '"]:checked').value === 'limit');
+      input.classList.toggle('hidden', !isLimit);
+      if (!isLimit) input.value = '';
+    }
+    function showDurationPicker() {
+      var input = document.getElementById('authDurationInput');
+      if (!input) return;
+      var val = prompt('请输入授权时长（如：1年、6个月、365天）', input.value || '');
+      if (val !== null) { input.value = val; }
+    }
+
+    // 资源配置树（与园区/类型表单保持一致）
+    var RESOURCE_TREE = [
+      {
+        id: 'park', label: '园区管理', children: [
+          { id: 'park-info', label: '园区信息' },
+          { id: 'park-type', label: '园区类型' },
+          { id: 'operator', label: '运营商管理' }
+        ]
+      },
+      { id: 'investment', label: '招商' },
+      { id: 'property', label: '物业' }
+    ];
+    function renderResourceTree(containerId, nodes) {
+      var box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = '<ul class="tree-list"></ul>';
+      var ul = box.querySelector('.tree-list');
+      nodes.forEach(function(node){ ul.appendChild(createTreeNode(node, [])); });
+    }
+    function createTreeNode(node, parentPath) {
+      var li = document.createElement('li');
+      var hasChildren = node.children && node.children.length;
+      var path = parentPath.concat(node.id);
+      li.innerHTML =
+        '<div class="tree-node">' +
+          '<span class="tree-toggle' + (hasChildren ? '' : ' leaf') + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg>' +
+          '</span>' +
+          '<span class="tree-check" data-id="' + node.id + '"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>' +
+          '<span class="tree-label">' + node.label + '</span>' +
+        '</div>';
+      if (hasChildren) {
+        var childUl = document.createElement('ul');
+        childUl.className = 'tree-children';
+        node.children.forEach(function(cn){ childUl.appendChild(createTreeNode(cn, path)); });
+        li.appendChild(childUl);
+      }
+      li._path = path;
+      var toggle = li.querySelector('.tree-toggle');
+      if (hasChildren) toggle.addEventListener('click', function(ev) {
+        ev.stopPropagation();
+        childUl.classList.toggle('expanded');
+        toggle.classList.toggle('expanded');
+      });
+      li.querySelector('.tree-check').addEventListener('click', function(ev){
+        ev.stopPropagation();
+        toggleCheck(li, hasChildren ? childUl : null);
+      });
+      return li;
+    }
+    function toggleCheck(li, childUl) {
+      var box = li.querySelector('.tree-check');
+      var nowChecked = !box.classList.contains('checked');
+      setNodeCheck(li, nowChecked);
+      if (childUl) childUl.querySelectorAll('.tree-node').forEach(function(n){
+        setNodeCheck(n.parentNode, nowChecked);
+      });
+      syncParents();
+    }
+    function setNodeCheck(node, checked) {
+      var box = node.querySelector(':scope > .tree-node > .tree-check');
+      if (!box) box = node.querySelector('.tree-check');
+      box.classList.toggle('checked', checked);
+      box.classList.remove('half');
+    }
+    function syncParents() {
+      var tree = document.querySelector('#resourceTree .tree-list');
+      if (!tree) return;
+      var parents = tree.querySelectorAll('.tree-children');
+      [].slice.call(parents).reverse().forEach(function(ul){
+        var nodes = ul.querySelectorAll(':scope > li');
+        var total = nodes.length, checked = 0, half = false;
+        nodes.forEach(function(n){
+          var b = n.querySelector(':scope > .tree-node > .tree-check');
+          if (b.classList.contains('checked')) checked++;
+          if (b.classList.contains('half')) half = true;
+        });
+        var parentBox = ul.parentNode.querySelector(':scope > .tree-node > .tree-check');
+        parentBox.classList.remove('checked', 'half');
+        if (checked === total) parentBox.classList.add('checked');
+        else if (checked > 0 || half) parentBox.classList.add('half');
+      });
+    }
+    function getCheckedResourceIds(nodes, acc) {
+      acc = acc || [];
+      nodes.forEach(function(n){
+        var box = document.querySelector('#resourceTree .tree-check[data-id="' + n.id + '"]');
+        if (box && box.classList.contains('checked')) acc.push(n.id);
+        if (n.children) getCheckedResourceIds(n.children, acc);
+      });
+      return acc;
+    }
+    function setCheckedResourceIds(nodes, selected) {
+      nodes.forEach(function(n){
+        var box = document.querySelector('#resourceTree .tree-check[data-id="' + n.id + '"]');
+        if (box) box.classList.toggle('checked', selected.indexOf(n.id) >= 0);
+        if (n.children) setCheckedResourceIds(n.children, selected);
+      });
+      syncParents();
+    }
+
+    function renderEdit() {
+      renderResourceTree('resourceTree', RESOURCE_TREE);
+      if (!isEdit) { document.getElementById('pageTitle').textContent = '新增运营商'; return; }
+      document.getElementById('pageTitle').textContent = '编辑运营商';
+      var item = getData().find(function(i){ return i.id === editId; });
+      if (!item) { showToast('记录不存在'); setTimeout(function(){history.back();},1500); return; }
+
+      document.getElementById('name').value = item.name || '';
+      document.getElementById('contact').value = item.contact || '';
+      document.getElementById('phone').value = item.phone || '';
+      document.getElementById('loginAccount').value = item.loginAccount || '';
+      document.getElementById('email').value = item.email || '';
+      document.getElementById('region').value = item.region || '';
+      document.getElementById('address').value = item.address || '';
+      document.getElementById('remark').value = item.remark || '';
+
+      if (item.auth) {
+        setRadioVal('operatorLimit', item.auth.operatorLimit || 'unlimited');
+        if (item.auth.operatorLimitValue) { document.getElementById('operatorLimitInput').value = item.auth.operatorLimitValue; }
+        toggleAuthInput('operatorLimit');
+
+        setRadioVal('tenantType', item.auth.tenantType || 'unlimited');
+        if (item.auth.tenantTypeValue) { document.getElementById('tenantTypeInput').value = item.auth.tenantTypeValue; }
+        toggleAuthInput('tenantType');
+
+        setRadioVal('tenantLimit', item.auth.tenantLimit || 'unlimited');
+        if (item.auth.tenantLimitValue) { document.getElementById('tenantLimitInput').value = item.auth.tenantLimitValue; }
+        toggleAuthInput('tenantLimit');
+
+        setRadioVal('authDuration', item.auth.authDuration || 'unlimited');
+        if (item.auth.authDurationValue) { document.getElementById('authDurationInput').value = item.auth.authDurationValue; }
+        toggleAuthInput('authDuration');
+
+        setRadioVal('appLimit', item.auth.appLimit || 'unlimited');
+        if (item.auth.appLimitValue) { document.getElementById('appLimitInput').value = item.auth.appLimitValue; }
+        toggleAuthInput('appLimit');
+      }
+      if (item.resources) setCheckedResourceIds(RESOURCE_TREE, item.resources);
+    }
+
+    function showError(id, show) {
+      var el = document.getElementById(id);
+      if (el) el.classList[show ? 'add' : 'remove']('show');
+    }
+
+    function validate() {
+      var valid = true;
+      var name = document.getElementById('name').value.trim();
+      var contact = document.getElementById('contact').value.trim();
+      var phone = document.getElementById('phone').value.trim();
+      var loginAccount = document.getElementById('loginAccount').value.trim();
+
+      if (!name) { showError('nameError', true); valid = false; }
+      else { showError('nameError', false); }
+
+      if (!contact) { showError('contactError', true); valid = false; }
+      else { showError('contactError', false); }
+
+      if (!/^1[3-9]\d{9}$/.test(phone)) { showError('phoneError', true); valid = false; }
+      else { showError('phoneError', false); }
+
+      if (!loginAccount) { showError('loginAccountError', true); valid = false; }
+      else { showError('loginAccountError', false); }
+
+      var resChecked = getCheckedResourceIds(RESOURCE_TREE);
+      if (!resChecked.length) { showError('resourceError', true); valid = false; }
+      else { showError('resourceError', false); }
+
+      return valid;
+    }
+
+    function saveForm() {
+      if (!validate()) return;
+      var btn = document.getElementById('saveBtn');
+      btn.classList.add('loading'); btn.disabled = true;
+      setTimeout(function(){
+        var list = getData();
+        var name = document.getElementById('name').value.trim();
+        var contact = document.getElementById('contact').value.trim();
+        var phone = document.getElementById('phone').value.trim();
+        var loginAccount = document.getElementById('loginAccount').value.trim();
+        var email = document.getElementById('email').value.trim();
+        var region = document.getElementById('region').value.trim();
+        var address = document.getElementById('address').value.trim();
+        var remark = document.getElementById('remark').value.trim();
+        var auth = {
+          operatorLimit: getRadioVal('operatorLimit') || 'unlimited',
+          operatorLimitValue: (getRadioVal('operatorLimit') === 'limit' ? document.getElementById('operatorLimitInput').value.trim() : ''),
+          tenantType: getRadioVal('tenantType') || 'unlimited',
+          tenantTypeValue: (getRadioVal('tenantType') === 'limit' ? document.getElementById('tenantTypeInput').value : ''),
+          tenantLimit: getRadioVal('tenantLimit') || 'unlimited',
+          tenantLimitValue: (getRadioVal('tenantLimit') === 'limit' ? document.getElementById('tenantLimitInput').value.trim() : ''),
+          authDuration: getRadioVal('authDuration') || 'unlimited',
+          authDurationValue: (getRadioVal('authDuration') === 'limit' ? document.getElementById('authDurationInput').value.trim() : ''),
+          appLimit: getRadioVal('appLimit') || 'unlimited',
+          appLimitValue: (getRadioVal('appLimit') === 'limit' ? document.getElementById('appLimitInput').value.trim() : '')
+        };
+        var resourceIds = getCheckedResourceIds(RESOURCE_TREE);
+        var resources = {
+          park: resourceIds.indexOf('park') >= 0,
+          investment: resourceIds.indexOf('investment') >= 0,
+          property: resourceIds.indexOf('property') >= 0,
+          parkInfo: resourceIds.indexOf('park-info') >= 0,
+          parkType: resourceIds.indexOf('park-type') >= 0,
+          operator: resourceIds.indexOf('operator') >= 0
+        };
+        var regCount = Math.floor(Math.random() * 120);
+        var employeeCount = 150;
+        var payload = { name, contact, phone, loginAccount, email, region, address, remark, auth, resources, employeeCount, registeredCount: regCount, registrationRate: Math.floor(regCount / employeeCount * 100) + '%' };
+        if (isEdit) {
+          var idx = list.findIndex(function(i){ return i.id === editId; });
+          if (idx > -1) {
+            list[idx] = Object.assign({}, list[idx], payload, { updateTime: formatNow() });
+          }
+        } else {
+          var newId = 'OP' + String(Date.now()).slice(-6);
+          list.unshift(Object.assign({ id: newId, createTime: formatNow(), updateTime: formatNow() }, payload));
+        }
+        saveData(list);
+        btn.classList.remove('loading'); btn.disabled = false;
+        window.location.href = 'operator-list.html?result=' + encodeURIComponent(isEdit ? '编辑成功' : '新增成功');
+      }, 600);
+    }
+    function formatNow() {
+      var d = new Date();
+      return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+    function pad(n) { return n < 10 ? '0'+n : n; }
+
+    (function init(){ renderEdit(); })();
+  </script>
+
+  <!-- ============ 底部 TabBar ============ -->
+  <div class="tab-bar">
+    <div class="tab-item" onclick="goTo('home.html')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="tab-item" onclick="goTo('profile.html')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+
+  <script>
+    function goTo(url){ window.location.href=url; }
+  </script>
+</body>
+</html>

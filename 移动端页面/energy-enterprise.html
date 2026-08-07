@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>能耗明细（企业） - 智慧微园区</title>
+  <style>
+    body { padding: calc(56px + var(--safe-top)) 0 calc(24px + var(--safe-bottom)) }
+    .content { padding: 12px var(--edge-x); }
+
+    /* 顶部 Tab：样式统一使用 common.css 的 .type-tabs 组件 */
+
+    /* 搜索栏 / 筛选区：样式统一在 common.css */
+
+    /* 视图切换 + 汇总（统一一行） */
+    .view-switch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .result-summary {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .result-summary .rs-num {
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .vs-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-export {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .btn-export:active { background: var(--primary-dark); }
+    .btn-export svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* 顶部汇总统计卡（参照 energy-space 样式） */
+    .summary-card {
+      background: linear-gradient(135deg, #6B9FE8 0%, #A3C4F5 100%);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 16px rgba(107,159,232,0.30);
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .summary-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 120px;
+    }
+    .summary-icon {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.28);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .summary-icon svg { width: 26px; height: 26px; fill: #fff; }
+    .summary-rate {
+      display: flex; flex-direction: column;
+    }
+    .summary-rate-label { font-size: 0.75rem; color: rgba(255,255,255,0.85); }
+    .summary-rate-value { font-size: 1.5rem; font-weight: 800; color: #fff; line-height: 1.15; }
+    .summary-right {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 16px;
+    }
+    .summary-item { text-align: left; }
+    .summary-item-label { font-size: 0.6875rem; color: rgba(255,255,255,0.80); margin-bottom: 2px; }
+    .summary-item-value { font-size: 1rem; font-weight: 700; color: #fff; }
+
+    /* 卡片列表 */
+    .card-list { display: block; }
+    .card-list.hidden { display: none; }
+    .data-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-light);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .data-card:active { background: #f5f9ff; }
+    .card-header {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #F0F2F5;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-sub { font-size: 0.75rem; color: var(--text-muted); }
+    .card-period { margin-left: auto; flex-shrink: 0; font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; align-self: center; }
+    .ch-left { display: flex; flex-direction: column; min-width: 0; }
+    .park-tag {
+      display: inline-block;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: rgba(74,140,255,0.12);
+      border-radius: 4px;
+      padding: 1px 6px;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+      gap: 12px 8px;
+    }
+    .card-grid .cell { text-align: left; }
+    .card-grid .cell-label { font-size: 0.6875rem; color: var(--text-muted); margin-bottom: 4px; }
+    .card-grid .cell-value { font-size: 0.875rem; font-weight: 600; color: var(--text); }
+    .card-grid .cell:first-child .cell-value { color: var(--primary); }
+    @media (max-width: 360px) {
+      .card-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* 表格 */
+    .table-wrap-outer { display: none; }
+    .table-wrap-outer.open { display: block; }
+    .table-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-light);
+      padding: 14px 0;
+      overflow: hidden;
+    }
+    .table-card .chart-title {
+      padding-left: 14px;
+      margin-bottom: 10px;
+    }
+    .table-scroll-hint {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 14px 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .table-scroll-hint svg { width: 14px; height: 14px; fill: currentColor; }
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      width: 100%;
+    }
+    .detail-table {
+      min-width: 760px;
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+    }
+    .detail-table thead th {
+      text-align: center;
+      color: var(--text-muted);
+      font-weight: 500;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      background: #fafafa;
+      white-space: nowrap;
+      font-size: 0.75rem;
+    }
+    .detail-table thead th:nth-child(2) { text-align: left; }
+    .detail-table tbody td {
+      padding: 11px 8px;
+      border-bottom: 1px solid #F0F2F5;
+      color: var(--text);
+      white-space: nowrap;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .detail-table tbody tr:nth-child(even) { background: #fafbfc; }
+    .detail-table tbody tr:active { background: #f5f9ff; }
+    .detail-table .num { text-align: right; color: var(--text-secondary); }
+    .detail-table .name { font-weight: 600; text-align: left; width: 28%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .detail-table .no { color: var(--text-muted); text-align: center; }
+    .detail-table .date { color: var(--text-secondary); }
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+      font-size: 0.8125rem;
+      display: none;
+    }
+    .empty-state.show { display: block; }
+
+    /* 详情弹窗 */
+    .detail-mask {
+      position: fixed;
+      left: 0; right: 0; bottom: 0; top: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .25s ease;
+      z-index: 1000;
+    }
+    .detail-mask.show { opacity: 1; visibility: visible; }
+    .detail-panel {
+      width: 100%;
+      max-width: 480px;
+      background: #fff;
+      border-radius: 16px 16px 0 0;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+      transform: translateY(100%);
+      transition: transform .28s ease;
+      box-shadow: 0 -6px 24px rgba(0,0,0,0.12);
+    }
+    .detail-mask.show .detail-panel { transform: translateY(0); }
+    .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .detail-title { font-size: 1rem; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .detail-close { flex-shrink: 0; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); cursor: pointer; }
+    .detail-close svg { width: 18px; height: 18px; }
+    .detail-tags { margin: 8px 0 14px; display: flex; align-items: center; gap: 6px; }
+    .detail-date { font-size: 0.75rem; color: var(--text-muted); }
+    .detail-section {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 10px;
+    }
+    .detail-section .cell {
+      background: #f7f9fc;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .detail-section .cell-label { font-size: 0.6875rem; color: var(--text-muted); margin-bottom: 4px; }
+    .detail-section .cell-value { font-size: 0.9375rem; font-weight: 700; color: var(--text); }
+    .detail-section .cell-value.primary { color: var(--primary); }
+
+    .data-card { cursor: pointer; }
+    .detail-table tbody tr { cursor: pointer; }
+    .data-card:active { background: #f5f9ff; }
+    .detail-table tbody tr:active { background: #f5f9ff; }
+
+    /* 图表标题（列表/表格共用） */
+    .chart-title {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+      padding-left: 10px;
+      border-left: 3px solid var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="nav-title">能耗明细（企业）</div>
+      <div class="nav-right"></div>
+    </div>
+
+    <div class="type-tabs">
+      <div class="type-tab active" onclick="switchType(this, 'month')">按月统计</div>
+      <div class="type-tab" onclick="switchType(this, 'day')">按日统计</div>
+    </div>
+
+    <div class="content">
+<!-- 搜索栏 -->
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="searchInput" placeholder="请输入企业名称检索" oninput="onSearchInput(this.value)">
+        </div>
+        <div class="filter-btn" onclick="toggleFilter()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>
+        </div>
+      </div>
+
+      <!-- 筛选区 -->
+      <div class="filter-section" id="filterSection">
+        <div class="filter-row">
+          <div class="date-range">
+            <label class="date-input"><input type="month" id="startDate" value="2024-01"></label>
+            <span class="date-sep">至</span>
+            <label class="date-input"><input type="month" id="endDate" value="2024-12"></label>
+          </div>
+        </div>
+        <div class="filter-actions">
+          <div class="btn btn-primary" onclick="queryData()"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>查询</div>
+          <div class="btn btn-default" onclick="resetFilter()"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>清空</div>
+        </div>
+      </div>
+
+      <!-- 顶部汇总统计卡 -->
+      <div class="summary-card" id="summaryCard">
+        <div class="summary-left">
+          <div class="summary-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+          </div>
+          <div class="summary-rate">
+            <span class="summary-rate-label">综合能耗合计(kgce)</span>
+            <span class="summary-rate-value" id="summaryRate">--</span>
+          </div>
+        </div>
+        <div class="summary-right" id="summaryRight"></div>
+      </div>
+
+      <!-- 视图切换 + 查询结果汇总 -->
+      <div class="view-switch-bar">
+        <div class="result-summary" id="resultSummary"></div>
+        <div class="vs-actions">
+          <div class="seg-control" id="viewSwitch">
+            <div class="seg-item active" onclick="switchView('card')">卡片</div>
+            <div class="seg-item" onclick="switchView('table')">表格</div>
+          </div>
+          <div class="btn btn-export" onclick="exportData()">
+            <svg viewBox="0 0 24 24"><path d="M12 3v10m0 0l-4-4m4 4l4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
+            导出
+          </div>
+        </div>
+      </div>
+
+      <!-- 卡片列表 -->
+      <div class="card-list" id="cardList"></div>
+      <div class="empty-state" id="emptyState">未查询到符合条件的企业能耗数据</div>
+
+      <!-- 表格列表 -->
+      <div class="table-wrap-outer" id="tableOuter">
+        <div class="table-card">
+          <div class="chart-title">企业能耗明细</div>
+          <div class="table-scroll-hint">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <span>左右滑动查看完整表格</span>
+          </div>
+          <div class="table-wrap">
+            <table class="detail-table" id="entTable">
+              <thead>
+                <tr>
+                  <th>序号</th>
+                  <th>企业名称</th>
+                  <th>所属园区</th>
+                  <th id="thDate">月份/日期</th>
+                  <th>固定人数</th>
+                  <th>流动人数</th>
+                  <th>综合能耗(kgce)</th>
+                  <th>用水量(m³)</th>
+                  <th>用电量(kWh)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-mask" id="detailMask" onclick="if(event.target===this)closeDetail()">
+    <div class="detail-panel">
+      <div class="detail-head">
+        <div class="detail-title" id="dTitle"></div>
+        <div class="detail-close" onclick="closeDetail()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </div>
+      </div>
+      <div class="detail-tags">
+        <span class="park-tag" id="dPark"></span>
+        <span class="detail-date" id="dDate"></span>
+      </div>
+      <div class="detail-section">
+        <div class="cell"><div class="cell-label">综合能耗(千克标煤)</div><div class="cell-value primary" id="dEnergy"></div></div>
+        <div class="cell"><div class="cell-label">用水量(m³)</div><div class="cell-value" id="dWater"></div></div>
+        <div class="cell"><div class="cell-label">用电量(kWh)</div><div class="cell-value" id="dPower"></div></div>
+        <div class="cell"><div class="cell-label">固定人数</div><div class="cell-value" id="dFixed"></div></div>
+        <div class="cell"><div class="cell-label">流动人数</div><div class="cell-value" id="dFlow"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="tab-bar">
+    <div class="tab-item" onclick="goTo('home.html')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="tab-item" onclick="goTo('profile.html')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+
+  <script>
+    function showToast(msg){ var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},2000); }
+    function goTo(url){ window.location.href=url; }
+
+    /* 模拟数据 */
+    var monthRows=[
+      {name:'华宽通', park:'麓谷高新园', period:'2024-06', fixed:150, flow:32, energy:4820.5, water:2100, power:582000},
+      {name:'湘江智造科技', park:'湘江智造园', period:'2024-06', fixed:120, flow:28, energy:4210.3, water:1860, power:467000},
+      {name:'中科生物医药', park:'岳麓山科技园', period:'2024-06', fixed:98, flow:15, energy:3560.8, water:980, power:394000},
+      {name:'云脉信息技术', park:'麓谷高新园', period:'2024-06', fixed:86, flow:22, energy:2880.2, water:1420, power:318000},
+      {name:'绿源环保设备', park:'湘江智造园', period:'2024-06', fixed:75, flow:18, energy:2490.6, water:760, power:275000},
+      {name:'星河现代服务业', park:'中电软件园', period:'2024-06', fixed:60, flow:12, energy:2180.4, water:1120, power:241000},
+      {name:'微园智能装备', park:'岳麓山科技园', period:'2024-06', fixed:55, flow:9, energy:1790.1, water:640, power:198000},
+      {name:'华宽通', park:'麓谷高新园', period:'2024-07', fixed:152, flow:34, energy:5100.2, water:2250, power:615000},
+      {name:'湘江智造科技', park:'湘江智造园', period:'2024-07', fixed:122, flow:30, energy:4450.1, water:1980, power:493000},
+      {name:'湖南省长沙市湘江新区智慧微园区综合能源管理服务有限公司', park:'麓谷高新园', period:'2024-07', fixed:200, flow:50, energy:6890.4, water:3200, power:760000}
+    ];
+    var dayRows=[
+      {name:'华宽通', park:'麓谷高新园', period:'2024-06-30', fixed:150, flow:32, energy:160.7, water:70, power:19400},
+      {name:'湘江智造科技', park:'湘江智造园', period:'2024-06-30', fixed:120, flow:28, energy:140.3, water:62, power:15567},
+      {name:'中科生物医药', park:'岳麓山科技园', period:'2024-06-30', fixed:98, flow:15, energy:118.7, water:33, power:13133},
+      {name:'云脉信息技术', park:'麓谷高新园', period:'2024-06-30', fixed:86, flow:22, energy:96.0, water:47, power:10600},
+      {name:'绿源环保设备', park:'湘江智造园', period:'2024-06-30', fixed:75, flow:18, energy:83.0, water:25, power:9167},
+      {name:'星河现代服务业', park:'中电软件园', period:'2024-06-30', fixed:60, flow:12, energy:72.7, water:37, power:8033},
+      {name:'微园智能装备', park:'岳麓山科技园', period:'2024-06-30', fixed:55, flow:9, energy:59.7, water:21, power:6600},
+      {name:'华宽通', park:'麓谷高新园', period:'2024-07-01', fixed:150, flow:33, energy:168.5, water:74, power:20330},
+      {name:'湘江智造科技', park:'湘江智造园', period:'2024-07-01', fixed:120, flow:29, energy:147.2, water:65, power:16330},
+      {name:'湖南省长沙市湘江新区智慧微园区综合能源管理服务有限公司', park:'麓谷高新园', period:'2024-07-01', fixed:200, flow:50, energy:230.1, water:107, power:25330}
+    ];
+
+    var currentType='month';
+    var currentView='card';
+
+    function getRows(){ return currentType==='month'?monthRows:dayRows; }
+
+    function toggleFilter(){
+      document.getElementById('filterSection').classList.toggle('open');
+    }
+
+    function onSearchInput(val){
+      renderList();
+    }
+
+    function filterRows(){
+      var name = document.getElementById('searchInput').value.trim();
+      var start = document.getElementById('startDate').value;
+      var end = document.getElementById('endDate').value;
+      return getRows().filter(function(r){
+        if(name && r.name.indexOf(name)===-1) return false;
+        if(start && r.period < start) return false;
+        if(end && r.period > end) return false;
+        return true;
+      });
+    }
+
+    function renderCardList(rows){
+      var el = document.getElementById('cardList');
+      if(rows.length===0){ el.innerHTML=''; updateSummary([]); return; }
+      var all = getRows();
+      el.innerHTML = rows.map(function(r){
+        return '<div class="data-card" onclick="openDetail(' + all.indexOf(r) + ')">' +
+            '<div class="card-header">' +
+            '<div class="ch-left">' +
+            '<div class="card-title">' + r.name + '</div>' +
+            '<div class="card-sub"><span class="park-tag">' + r.park + '</span></div>' +
+            '</div>' +
+            '<div class="card-period">' + r.period + '</div>' +
+          '</div>' +
+          '<div class="card-grid">' +
+            '<div class="cell"><div class="cell-label">综合能耗（千克标煤）</div><div class="cell-value">' + r.energy.toLocaleString(undefined,{maximumFractionDigits:1}) + '</div></div>' +
+            '<div class="cell"><div class="cell-label">用水量(m³)</div><div class="cell-value">' + r.water.toLocaleString() + '</div></div>' +
+            '<div class="cell"><div class="cell-label">用电量(kWh)</div><div class="cell-value">' + r.power.toLocaleString() + '</div></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      updateSummary(rows);
+    }
+
+    /* 更新顶部汇总卡 */
+    function updateSummary(rows){
+      var totalEnergy = 0, totalPower = 0, totalWater = 0;
+      for(var i=0;i<rows.length;i++){
+        totalEnergy += rows[i].energy || 0;
+        totalPower += rows[i].power || 0;
+        totalWater += rows[i].water || 0;
+      }
+      var avgRate = rows.length > 0 ? (totalEnergy / rows.length).toFixed(2) : '0.00';
+      document.getElementById('summaryRate').textContent = avgRate;
+      document.getElementById('summaryRight').innerHTML =
+        '<div class="summary-item"><div class="summary-item-label">用电量合计(kWh)</div><div class="summary-item-value">' + totalPower.toLocaleString() + '</div></div>' +
+        '<div class="summary-item"><div class="summary-item-label">用水量合计(m³)</div><div class="summary-item-value">' + totalWater.toLocaleString() + '</div></div>';
+    }
+
+    function renderTable(rows){
+      var tbody = document.querySelector('#entTable tbody');
+      if(rows.length===0){ tbody.innerHTML=''; return; }
+      var all = getRows();
+      tbody.innerHTML = rows.map(function(r, i){
+        return '<tr onclick="openDetail(' + all.indexOf(r) + ')">' +
+          '<td class="no">' + (i+1) + '</td>' +
+          '<td class="name">' + r.name + '</td>' +
+          '<td>' + r.park + '</td>' +
+          '<td class="date">' + r.period + '</td>' +
+          '<td class="num">' + r.fixed + '</td>' +
+          '<td class="num">' + r.flow + '</td>' +
+          '<td class="num">' + r.energy.toLocaleString(undefined,{maximumFractionDigits:1}) + '</td>' +
+          '<td class="num">' + r.water.toLocaleString() + '</td>' +
+          '<td class="num">' + r.power.toLocaleString() + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function renderList(){
+      var rows = filterRows();
+      renderCardList(rows);
+      renderTable(rows);
+      var empty = document.getElementById('emptyState');
+      if(rows.length===0){
+        empty.classList.add('show');
+        document.getElementById('cardList').classList.add('hidden');
+        document.getElementById('tableOuter').classList.remove('open');
+      } else {
+        empty.classList.remove('show');
+        document.getElementById('cardList').classList.toggle('hidden', currentView!=='card');
+        document.getElementById('tableOuter').classList.toggle('open', currentView==='table');
+      }
+
+      // 查询结果汇总
+      document.getElementById('resultSummary').innerHTML =
+        '共查询到 <span class="rs-num">' + rows.length + '</span> 家企业';
+    }
+
+    function switchView(view){
+      currentView = view;
+      document.querySelectorAll('#viewSwitch .seg-item').forEach(function(t){ t.classList.remove('active'); });
+      event.target.classList.add('active');
+      var rows = filterRows();
+      if(rows.length===0) return;
+      document.getElementById('cardList').classList.toggle('hidden', view!=='card');
+      document.getElementById('tableOuter').classList.toggle('open', view==='table');
+    }
+
+    function switchType(el, type){
+      currentType = type;
+      document.querySelectorAll('.type-tab').forEach(function(t){ t.classList.remove('active'); });
+      el.classList.add('active');
+      document.getElementById('thDate').textContent = type==='month' ? '月份' : '日期';
+      document.getElementById('startDate').type = type==='month' ? 'month' : 'date';
+      document.getElementById('endDate').type = type==='month' ? 'month' : 'date';
+      document.getElementById('startDate').value = type==='month' ? '2024-01' : '2024-06-01';
+      document.getElementById('endDate').value = type==='month' ? '2024-12' : '2024-06-30';
+      renderList();
+      showToast('已切换至' + (type==='month'?'按月统计':'按日统计'));
+    }
+
+    function queryData(){
+      renderList();
+      var name = document.getElementById('searchInput').value.trim();
+      var start = document.getElementById('startDate').value;
+      var end = document.getElementById('endDate').value;
+      showToast('查询：' + (name ? name + ' · ' : '') + start + ' 至 ' + end);
+      document.getElementById('filterSection').classList.remove('open');
+    }
+
+    function resetFilter(){
+
+      document.getElementById('searchInput').value = '';
+      document.getElementById('startDate').value = currentType==='month' ? '2024-01' : '2024-06-01';
+      document.getElementById('endDate').value = currentType==='month' ? '2024-12' : '2024-06-30';
+      renderList();
+      showToast('已清空筛选');
+    }
+
+    function openDetail(idx){
+      var r = getRows()[idx];
+      if(!r) return;
+      document.getElementById('dTitle').textContent = r.name;
+      document.getElementById('dPark').textContent = r.park;
+      document.getElementById('dDate').textContent = r.period;
+      document.getElementById('dEnergy').textContent = r.energy.toLocaleString(undefined,{maximumFractionDigits:1});
+      document.getElementById('dWater').textContent = r.water.toLocaleString();
+      document.getElementById('dPower').textContent = r.power.toLocaleString();
+      document.getElementById('dFixed').textContent = r.fixed;
+      document.getElementById('dFlow').textContent = r.flow;
+      document.getElementById('detailMask').classList.add('show');
+    }
+
+    function closeDetail(){
+      document.getElementById('detailMask').classList.remove('show');
+    }
+
+    /* 导出当前查询结果为 CSV */
+    function exportData(){
+      var rows = filterRows();
+      if(rows.length===0){ showToast('暂无可导出的数据'); return; }
+      var headers = ['序号','企业名称','所属园区', currentType==='month'?'月份':'日期', '固定人数','流动人数','综合能耗(kgce)','用水量(m³)','用电量(kWh)'];
+      var lines = [headers.join(',')];
+      rows.forEach(function(r, i){
+        var arr = [i+1, r.name, r.park, r.period, r.fixed, r.flow, r.energy, r.water, r.power];
+        lines.push(arr.map(function(v){ v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }).join(','));
+      });
+      var csv = '﻿' + lines.join('\r\n');
+      var blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = '企业能耗明细_' + (currentType==='month'?'按月':'按日') + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已导出 ' + rows.length + ' 条记录');
+    }
+
+    (function init(){
+      renderList();
+    })();
+  </script>
+  <script src="park-switch.js"></script>
+</body>
+</html>

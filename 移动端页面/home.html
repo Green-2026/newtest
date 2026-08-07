@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="common.css">
+  <title>智慧微园区</title>
+  <style>
+    /* ============================================================
+       智慧微园区 首页
+       顶部蓝白无缝渐变 → 白底卡片悬浮（保留原信息内容与菜单布局）
+       ============================================================ */
+
+    /* ---------- 固定渐变背景（覆盖到卡片区） ---------- */
+    .bg-gradient {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 64vh;
+      background: linear-gradient(180deg,
+        #4A9EF7 0%,
+        #6FB3FF 18%,
+        #8FC7FF 36%,
+        #B0D9FF 54%,
+        #D6ECFF 74%,
+        #F0F8FF 90%,
+        #FFFFFF 100%
+      );
+      z-index: 0;
+      pointer-events: none;
+    }
+    .bg-glow {
+      position: fixed;
+      top: -80px; right: -50px;
+      width: 240px; height: 240px;
+      background: radial-gradient(circle, rgba(255,255,255,0.32) 0%, transparent 70%);
+      border-radius: 50%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ---------- 右上角城市插画背景 ---------- */
+    .bg-illustration {
+      position: fixed;
+      top: 0; right: 0;
+      width: 100%; height: 62vh;
+      background: url('assets/home-bg-city.jpg') no-repeat right top;
+      background-size: auto 62vh;
+      opacity: 0.92;
+      -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.75) 48%, transparent 82%);
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.75) 48%, transparent 82%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    @media (max-width: 374px) {
+      .bg-illustration { height: 50vh; background-size: auto 50vh; }
+    }
+
+    /* ---------- 页面基础 ---------- */
+    body {
+      background: #FFFFFF;
+      padding-bottom: calc(64px + var(--safe-bottom));
+    }
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      border: none;
+      padding-bottom: 20px;
+    }
+
+    /* ---------- 顶部通栏 ---------- */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) var(--edge-x) 0;
+      position: relative;
+      z-index: 2;
+    }
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #2f7fe0;
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+    .location {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255,255,255,0.6);
+      border: 1px solid rgba(47,127,224,0.35);
+      border-radius: 20px;
+      padding: 4px 10px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .location svg { width: 13px; height: 13px; fill: #2f7fe0; }
+    .location span { font-size: 0.8125rem; color: #2f7fe0; }
+    .location .arrow { width: 10px; height: 10px; fill: none; stroke: #2f7fe0; stroke-width: 2; }
+    .weather {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: #2f7fe0;
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+    .weather svg { width: 16px; height: 16px; fill: #2f7fe0; }
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .login-text {
+      color: #2f7fe0;
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+    .avatar-btn {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.6);
+      border: 1px solid rgba(47,127,224,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .avatar-btn svg { width: 16px; height: 16px; fill: none; stroke: #2f7fe0; stroke-width: 1.8; }
+
+    /* ---------- 顶部页面标题 ---------- */
+    .page-title {
+      padding: 10px 16px 2px;
+      color: #1a1a1a;
+      position: relative;
+      z-index: 2;
+    }
+    .page-title h1 {
+      margin: 0;
+      font-size: 1.375rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #1a1a1a;
+      text-shadow: none;
+    }
+
+    /* ---------- 内容卡片区 ---------- */
+    .content-area {
+      padding: 16px var(--edge-x) 28px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ---------- 数据概览（蓝色渐变叠加图片背景） ---------- */
+    .hero-stats {
+      margin: 4px 0 0;
+      padding: 18px 18px 20px;
+      position: relative;
+      z-index: 2;
+      color: #fff;
+      background:
+        url('assets/overview-top-bg.png') no-repeat top center / 100% auto,
+        linear-gradient(180deg, #1677FF 0%, #4096FF 55%, #69B7FF 100%);
+      border-radius: 18px;
+      box-shadow: 0 8px 22px rgba(35,90,180,0.22);
+    }
+    .hs-head {
+      display: none;
+    }
+    .hs-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #fff;
+      text-shadow: 0 1px 6px rgba(13,52,110,0.20);
+    }
+    .hs-live {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.6875rem;
+      color: rgba(255,255,255,0.92);
+      font-weight: 500;
+    }
+    .hs-live .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #BFFFD0;
+      animation: livePulse 1.6s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.7); }
+    }
+    .hs-grid {
+      display: flex;
+      align-items: stretch;
+    }
+    .hs-cell {
+      flex: 1 1 0;
+      min-width: 0;
+      text-align: center;
+      position: relative;
+      padding: 14px 2px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .hs-cell + .hs-cell::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 18%;
+      height: 64%;
+      width: 1px;
+      background: rgba(255,255,255,0.30);
+    }
+    .hs-value {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 2px;
+    }
+    .hs-value .num {
+      font-size: 1.475rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.5px;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(13,52,110,0.24);
+    }
+    .hs-value .unit {
+      font-size: 0.6875rem;
+      font-weight: 500;
+      color: rgba(255,255,255,0.85);
+    }
+    .hs-label {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.88);
+      margin-top: 8px;
+      text-shadow: 0 1px 4px rgba(13,52,110,0.16);
+    }
+    .hs-cell-gauge {
+      flex: 1.5 1 0;
+      min-width: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .hs-gauge {
+      position: relative;
+      width: 100%;
+      max-width: 140px;
+      margin: 0 auto 18px;
+      text-align: center;
+    }
+    .gauge-svg {
+      width: 100%; height: auto;
+      display: block;
+      position: relative;
+      z-index: 1;
+      overflow: visible;
+    }
+    .gauge-core {
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translate(-50%, -78%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .gauge-core .gauge-btn { pointer-events: auto; }
+    .gauge-status {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: rgba(255,255,255,0.92);
+      line-height: 1;
+      margin-top: 6px;
+      text-shadow: 0 1px 4px rgba(13,52,110,0.22);
+    }
+    .gauge-value {
+      font-size: 1.875rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1;
+      letter-spacing: -0.5px;
+      text-shadow:
+        0 1px 0 rgba(255,255,255,0.55),
+        0 -1px 0 rgba(24,144,255,0.35),
+        0 3px 12px rgba(0,30,80,0.35);
+    }
+    .gauge-btn {
+      display: none;
+      box-shadow: 0 4px 12px rgba(24,144,255,0.35);
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    /* ---------- 园区管理（截图风格：大圆角彩色图标 + 毛玻璃角标） ---------- */
+    .service-card {
+      background: linear-gradient(135deg, #EAF3FF 0%, #DCEBFF 100%);
+      border-radius: 12px;
+      padding: 20px 16px 18px;
+      margin: 16px 0 16px;
+      box-shadow: 0 4px 18px rgba(25,55,95,0.06);
+    }
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px 4px;
+      justify-items: center;
+    }
+    .service-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      width: 100%;
+    }
+    .service-item:active { transform: scale(0.96); }
+    .service-icon {
+      position: relative;
+      width: 40px; height: 40px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+    }
+    .service-icon > svg.main-svg {
+      width: 20px; height: 20px;
+      fill: #fff;
+      stroke: none;
+    }
+    .service-corner {
+      position: absolute;
+      bottom: -4px; right: -4px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.75);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .service-corner svg {
+      width: 12px; height: 12px;
+      fill: currentColor;
+      stroke: none;
+    }
+    .service-icon.blue { background: linear-gradient(135deg, #4F9BFF, #1677FF); }
+    .service-icon.blue .service-corner { color: #1677FF; }
+    .service-icon.orange { background: linear-gradient(135deg, #FFB454, #FA8C16); }
+    .service-icon.orange .service-corner { color: #FA8C16; }
+    .service-icon.green { background: linear-gradient(135deg, #72E04A, #52C41A); }
+    .service-icon.green .service-corner { color: #52C41A; }
+    .service-icon.cyan { background: linear-gradient(135deg, #5CDBD3, #08979C); }
+    .service-icon.cyan .service-corner { color: #08979C; }
+    .service-label {
+      font-size: 0.75rem;
+      color: #1A2744;
+      font-weight: 500;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+      line-height: 1.2;
+    }
+
+    /* ---------- 数据分析面板（截图风格 Tab + 横向卡片） ---------- */
+    .analysis-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 18px 16px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 18px rgba(25,55,95,0.06);
+    }
+    .analysis-tabs {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #F0F2F5;
+      padding-bottom: 12px;
+    }
+    .analysis-tab {
+      position: relative;
+      font-size: 1rem;
+      font-weight: 500;
+      color: #8A94A6;
+      cursor: pointer;
+      padding-bottom: 12px;
+      margin-bottom: -12px;
+      transition: color 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .analysis-tab.active {
+      color: #1A2744;
+      font-weight: 700;
+    }
+    .analysis-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 20px;
+      height: 3px;
+      border-radius: 2px;
+      background: #1677FF;
+    }
+    .analysis-panels { position: relative; }
+    .analysis-panel { display: none; }
+    .analysis-panel.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .analysis-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid #F5F7FA;
+      cursor: pointer;
+      transition: background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .analysis-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .analysis-item:first-child { padding-top: 0; }
+    .analysis-item:active { background: #F8FAFF; border-radius: 10px; }
+    .analysis-icon {
+      width: 48px; height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+      overflow: visible;
+      z-index: 1;
+      background: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    .analysis-icon::before,
+    .analysis-icon::after {
+      display: none !important;
+    }
+    .icon-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+    .analysis-main { flex: 1; min-width: 0; }
+    .analysis-title {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: #1A2744;
+      margin-bottom: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .analysis-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .analysis-tags span {
+      font-size: 0.6875rem;
+      color: #8A94A6;
+      background: #F5F7FA;
+      padding: 3px 8px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    .analysis-arrow {
+      flex-shrink: 0;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: #F0F2F5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8A94A6;
+      transition: background 0.15s, color 0.15s;
+    }
+    .analysis-arrow svg {
+      width: 12px; height: 12px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .analysis-item:active .analysis-arrow {
+      background: #1677FF;
+      color: #fff;
+    }
+
+    /* ---------- 模块卡片（白底悬浮） ---------- */
+    .module-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 18px rgba(25,55,95,0.06);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 18px;
+      cursor: pointer;
+    }
+    .card-header-icon { width: 42px; height: 42px; margin-right: 12px; flex-shrink: 0; }
+    .card-header-title { font-size: 1.0625rem; font-weight: 700; color: #1A2744; flex: 1; letter-spacing: 0.3px; }
+    .card-header-arrow { width: 20px; height: 20px; fill: none; stroke: #B8C5D6; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---------- 功能图标网格 ---------- */
+    .func-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px 4px;
+      justify-items: center;
+    }
+    .func-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .func-item:active { transform: scale(0.95); }
+    .func-icon-box {
+      width: 46px; height: 46px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #7AC0FF 0%, #2D7BD4 100%);
+      border: 1px solid rgba(255,255,255,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+      position: relative;
+      transition: transform 0.2s;
+      box-shadow: 0 4px 10px rgba(45,123,212,0.28), inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+    .func-item:active .func-icon-box { transform: translateY(-2px) scale(0.96); }
+    .func-icon-box svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.10)); }
+    .func-badge {
+      position: absolute;
+      top: -4px; right: -4px;
+      min-width: 18px; height: 18px;
+      background: #FF4D4F;
+      color: #fff;
+      border-radius: 9px;
+      font-size: 0.625rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(255,77,79,0.3);
+    }
+    .func-label {
+      font-size: 0.6875rem;
+      color: #4A5870;
+      text-align: center;
+      line-height: 1.3;
+      max-width: 64px;
+      letter-spacing: 0.2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+  <div class="bg-glow"></div>
+  <div class="bg-illustration"></div>
+
+  <div class="page-wrap">
+
+
+    <!-- 顶部页面标题 -->
+    <div class="page-title">
+      <h1>智慧微园区</h1>
+    </div>
+
+    <div class="content-area">
+
+      <!-- 数据概览（入驻企业 / 入驻率 / 园区面积）—— 直接展示于渐变背景，非面板 -->
+      <div class="hero-stats">
+        <div class="hs-head">
+        </div>
+        <div class="hs-grid">
+          <div class="hs-cell">
+            <div class="hs-value"><span class="num" id="entCount">128</span><span class="unit">家</span></div>
+            <div class="hs-label">入驻企业</div>
+          </div>
+          <div class="hs-cell hs-cell-gauge">
+            <div class="hs-gauge">
+              <svg viewBox="0 0 200 100" class="gauge-svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#1D6FE0"/>
+                    <stop offset="55%" stop-color="#13B5B1"/>
+                    <stop offset="100%" stop-color="#5BE8D8"/>
+                  </linearGradient>
+                  <filter id="gaugeGlow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="2" result="blur"/>
+                    <feMerge>
+                      <feMergeNode in="blur"/>
+                      <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                  </filter>
+                </defs>
+                <!-- 背景半圆轨道（加深浅色底轨，提升与蓝色背景对比） -->
+                <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="12" stroke-linecap="round" transform="rotate(180 100 100)" stroke-dasharray="251.3 502.7"/>
+                <!-- 进度半圆弧：白色描边垫底增强边界对比 + 渐变主体 -->
+                <circle id="rateArcBg" cx="100" cy="100" r="80" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" transform="rotate(180 100 100)" stroke-dasharray="251.3 502.7" opacity="0.9"/>
+                <circle id="rateArc" cx="100" cy="100" r="80" fill="none" stroke="url(#gaugeGrad)" stroke-width="12" stroke-linecap="round" transform="rotate(180 100 100)" stroke-dasharray="251.3 502.7" filter="url(#gaugeGlow)"/>
+              </svg>
+              <div class="gauge-core">
+                <div class="gauge-value" id="rateText">80%</div>
+                <div class="gauge-status">入驻率</div>
+              </div>
+            </div>
+          </div>
+          <div class="hs-cell">
+            <div class="hs-value"><span class="num" id="areaVal">85.6</span><span class="unit">万㎡</span></div>
+            <div class="hs-label">园区面积</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 园区管理 -->
+      <div class="service-card">
+        <div class="section-title" style="font-size:0.9375rem;font-weight:700;color:#1A2744;margin:0 0 14px 4px;letter-spacing:0.3px;">园区管理</div>
+        <div class="service-grid">
+          <div class="service-item" onclick="goTo('operator-list.html')">
+            <div class="service-icon blue">
+              <svg class="main-svg" viewBox="0 0 24 24">
+                <rect x="4" y="6.5" width="16" height="2.6" rx="1.3"/>
+                <rect x="4" y="10.7" width="16" height="2.6" rx="1.3"/>
+                <rect x="4" y="14.9" width="11" height="2.6" rx="1.3"/>
+              </svg>
+              <div class="service-corner">
+                <svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="2.5"/><circle cx="15" cy="12" r="2.5"/></svg>
+              </div>
+            </div>
+            <div class="service-label">运营商管理</div>
+          </div>
+          <div class="service-item" onclick="goTo('type-list.html')">
+            <div class="service-icon orange">
+              <svg class="main-svg" viewBox="0 0 24 24">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                <circle cx="7.5" cy="7.5" r="1.5" fill="rgba(255,255,255,0.85)"/>
+              </svg>
+              <div class="service-corner">
+                <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.76L13 11h7V4l-2.35 2.35z"/></svg>
+              </div>
+            </div>
+            <div class="service-label">园区类型管理</div>
+          </div>
+          <div class="service-item" onclick="goTo('park-list.html')">
+            <div class="service-icon green">
+              <svg class="main-svg" viewBox="0 0 24 24">
+                <path d="M12 3L3 9v12h18V9L12 3zm-7 8h6v3H5v-3zm0 5h6v3H5v-3zm14-5h-6v3h6v-3zm0 5h-6v3h6v-3z"/>
+              </svg>
+              <div class="service-corner">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              </div>
+            </div>
+            <div class="service-label">园区信息管理</div>
+          </div>
+          <div class="service-item" onclick="goTo('pass-stat.html')">
+            <div class="service-icon cyan">
+              <svg class="main-svg" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1"/><path d="M16 4l4 4-4 4V4z"/></svg>
+              <div class="service-corner">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+            </div>
+            <div class="service-label">人员通行分析</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 数据分析 -->
+      <div class="analysis-card">
+        <div class="analysis-tabs">
+          <div class="analysis-tab active" data-tab="ioc" onclick="switchAnalysisTab('ioc')">园区IOC</div>
+          <div class="analysis-tab" data-tab="energy" onclick="switchAnalysisTab('energy')">能耗分析</div>
+        </div>
+        <div class="analysis-panels">
+          <!-- 园区IOC -->
+          <div class="analysis-panel active" id="panel-ioc">
+            <div class="analysis-item" onclick="goTo('ioc-situation.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-sit" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6EC8FF"/><stop offset="100%" stop-color="#2B7DE9"/></linearGradient>
+                    <filter id="sh-sit" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2B7DE9" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-sit)" filter="url(#sh-sit)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <rect x="10" y="10" width="14" height="11" rx="2.5" fill="#fff" opacity=".9"/>
+                    <rect x="26" y="10" width="12" height="5" rx="1.5" fill="#fff" opacity=".65"/>
+                    <rect x="26" y="18" width="12" height="5" rx="1.5" fill="#fff" opacity=".55"/>
+                    <rect x="10" y="24" width="14" height="5" rx="1.5" fill="#fff" opacity=".7"/>
+                    <rect x="26" y="24" width="12" height="11" rx="2.5" fill="#fff" opacity=".85"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">综合态势</div>
+                <div class="analysis-tags"><span>园区概览</span><span>运行状态</span><span>实时数据</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="analysis-item" onclick="goTo('ioc-access.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7FE8A8"/><stop offset="100%" stop-color="#2AB859"/></linearGradient>
+                    <filter id="sh-acc" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2AB859" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-acc)" filter="url(#sh-acc)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <circle cx="19" cy="18" r="5.5" fill="#fff" opacity=".95"/>
+                    <path d="M9 34a7 7 0 0 1 14 0" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/>
+                    <circle cx="32" cy="20" r="4" fill="#fff" opacity=".75"/>
+                    <path d="M26 33a5.5 5.5 0 0 1 11 0" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".65"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">便捷通行</div>
+                <div class="analysis-tags"><span>人员通行</span><span>访客管理</span><span>出入统计</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="analysis-item" onclick="goTo('ioc-public.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-pub" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFB86C"/><stop offset="100%" stop-color="#F07822"/></linearGradient>
+                    <filter id="sh-pub" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#F07822" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-pub)" filter="url(#sh-pub)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <path d="M24 14c-4 0-7 3-7 6 0 1.5.5 3 1.4 4L18 30h12l-.4-6c.9-1 1.4-2.5 1.4-4 0-3-3-6-7-6z" fill="#fff" opacity=".9"/>
+                    <rect x="17" y="32" width="14" height="3" rx="1.5" fill="#fff" opacity=".65"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">公共服务</div>
+                <div class="analysis-tags"><span>园区设施</span><span>公共资源</span><span>服务预约</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="analysis-item" onclick="goTo('ioc-security.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-sec" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF8A9C"/><stop offset="100%" stop-color="#E84D5A"/></linearGradient>
+                    <filter id="sh-sec" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#E84D5A" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-sec)" filter="url(#sh-sec)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <path d="M24 10l-10 4.5v7c0 6 4.5 11.5 10 13 5.5-1.5 10-7 10-13v-7L24 10z" fill="#fff" opacity=".9"/>
+                    <path d="M20 23l3 3 5-6" stroke="#E84D5A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">综合安防</div>
+                <div class="analysis-tags"><span>安防监控</span><span>告警事件</span><span>巡逻管理</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="analysis-item" onclick="goTo('ioc-device.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-dev" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5EC4FF"/><stop offset="100%" stop-color="#1BA3E8"/></linearGradient>
+                    <filter id="sh-dev" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1BA3E8" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-dev)" filter="url(#sh-dev)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <rect x="13" y="12" width="22" height="15" rx="3" fill="#fff" opacity=".9"/>
+                    <circle cx="17" cy="19.5" r="1.5" fill="#1BA3E8" opacity=".7"/>
+                    <circle cx="21.5" cy="19.5" r="1.5" fill="#1BA3E8" opacity=".7"/>
+                    <circle cx="26" cy="19.5" r="1.5" fill="#1BA3E8" opacity=".7"/>
+                    <circle cx="30.5" cy="19.5" r="1.5" fill="#1BA3E8" opacity=".7"/>
+                    <rect x="18" y="30" width="12" height="3" rx="1.5" fill="#fff" opacity=".65"/>
+                    <rect x="21" y="34" width="6" height="4" rx="1.5" fill="#fff" opacity=".55"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">设备设施</div>
+                <div class="analysis-tags"><span>设备台账</span><span>在线状态</span><span>运维记录</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="analysis-item" onclick="goTo('ioc-energy.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-ene" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFB347"/><stop offset="100%" stop-color="#F57C00"/></linearGradient>
+                    <filter id="sh-ene" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#F57C00" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-ene)" filter="url(#sh-ene)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <path d="M27 12l-8 14h6l-2 10 9-14h-6l3-10z" fill="#fff" opacity=".95"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">能耗管理</div>
+                <div class="analysis-tags"><span>用电用水</span><span>分项计量</span><span>趋势分析</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="analysis-item" onclick="goTo('ioc-investment.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-inv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#B388FF"/><stop offset="100%" stop-color="#7B61FF"/></linearGradient>
+                    <filter id="sh-inv" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#7B61FF" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-inv)" filter="url(#sh-inv)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <rect x="13" y="14" width="22" height="20" rx="3.5" fill="#fff" opacity=".9"/>
+                    <line x1="18" y1="21" x2="30" y2="21" stroke="#7B61FF" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+                    <line x1="18" y1="26" x2="26" y2="26" stroke="#7B61FF" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+                    <circle cx="29" cy="11" r="4" fill="#fff" opacity=".85"/>
+                    <path d="M29 8v6M26 11h6" stroke="#7B61FF" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".75"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">招商租赁</div>
+                <div class="analysis-tags"><span>招商项目</span><span>租约管理</span><span>空置分析</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+          </div>
+          <!-- 能耗分析 -->
+          <div class="analysis-panel" id="panel-energy">
+            <div class="analysis-item" onclick="goTo('energy-macro.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-mac" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6EC8FF"/><stop offset="100%" stop-color="#2B7DE9"/></linearGradient>
+                    <filter id="sh-mac" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2B7DE9" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-mac)" filter="url(#sh-mac)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <polyline points="13,34 19,22 25,28 31,16 37,20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+                    <polyline points="13,34 19,22 25,28 31,16 37,20" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".4"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">宏观分析</div>
+                <div class="analysis-tags"><span>能耗趋势</span><span>同比环比</span><span>综合能耗</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="analysis-item" onclick="goTo('energy-space.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-spa" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7FE8A8"/><stop offset="100%" stop-color="#2AB859"/></linearGradient>
+                    <filter id="sh-spa" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2AB859" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-spa)" filter="url(#sh-spa)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <path d="M14 32V16h20v16z" fill="#fff" opacity=".9"/>
+                    <path d="M14 16l10 8 10-8" fill="none" stroke="#2AB859" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+                    <rect x="19" y="22" width="10" height="7" rx="1.5" fill="#2AB859" opacity=".25"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">空间能耗明细</div>
+                <div class="analysis-tags"><span>分区统计</span><span>用电明细</span><span>空间对比</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="analysis-item" onclick="goTo('energy-enterprise.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-ent" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFB86C"/><stop offset="100%" stop-color="#F07822"/></linearGradient>
+                    <filter id="sh-ent" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#F07822" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-ent)" filter="url(#sh-ent)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <circle cx="19" cy="18" r="5.5" fill="#fff" opacity=".95"/>
+                    <path d="M10 33a6.5 6.5 0 0 1 13 0" stroke="#fff" stroke-width="2.8" stroke-linecap="round" fill="none" opacity=".85"/>
+                    <circle cx="32" cy="20" r="4" fill="#fff" opacity=".75"/>
+                    <path d="M27 32a5 5 0 0 1 10 0" stroke="#fff" stroke-width="2.3" stroke-linecap="round" fill="none" opacity=".65"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">企业能耗明细</div>
+                <div class="analysis-tags"><span>企业排名</span><span>能耗统计</span><span>用电分析</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="analysis-item" onclick="goTo('energy-alert.html')">
+              <div class="analysis-icon">
+                <svg viewBox="0 0 48 48" class="icon-svg">
+                  <defs>
+                    <linearGradient id="ai-alr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF8A9C"/><stop offset="100%" stop-color="#E84D5A"/></linearGradient>
+                    <filter id="sh-alr" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#E84D5A" flood-opacity="0.28"/></filter>
+                  </defs>
+                  <rect x="6" y="6" width="36" height="36" rx="12" fill="url(#ai-alr)" filter="url(#sh-alr)"/>
+                  <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+                    <path d="M24 13l-11 19h22L24 13z" fill="#fff" opacity=".95"/>
+                    <line x1="24" y1="21" x2="24" y2="27" stroke="#E84D5A" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="24" cy="31" r="1.5" fill="#E84D5A"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="analysis-main">
+                <div class="analysis-title">能耗异常预警</div>
+                <div class="analysis-tags"><span>告警记录</span><span>待处理</span><span>能耗告警</span></div>
+              </div>
+              <div class="analysis-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+    </div><!-- /content-area -->
+
+    <!-- 底部 TabBar -->
+    <div class="tab-bar">
+      <div class="tab-item active" onclick="goTo('home.html')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>首页</span>
+      </div>
+      <div class="tab-item" onclick="goTo('profile.html')">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+        <span>我的</span>
+      </div>
+    </div>
+
+  </div><!-- /page-wrap -->
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(function() { el.classList.remove('show'); }, 2000);
+    }
+    function goTo(url) { window.location.href = url; }
+
+    // 数据概览：入驻率半圆弧形进度（芝麻信用风格）
+    (function initOverview() {
+      var rate = 80; // 入驻率 %
+      var r = 80;
+      var halfC = Math.PI * r; // 半圆周长
+      var arc = document.getElementById('rateArc');
+      if (arc) {
+        arc.style.strokeDasharray = halfC + ' ' + (halfC * 2);
+        arc.style.strokeDashoffset = halfC * (1 - rate / 100);
+      }
+      var arcBg = document.getElementById('rateArcBg');
+      if (arcBg) {
+        arcBg.style.strokeDasharray = halfC + ' ' + (halfC * 2);
+        arcBg.style.strokeDashoffset = halfC * (1 - rate / 100);
+      }
+      // 进度终点圆球位置（从左端 π 到右端 0）
+      var dot = document.getElementById('rateDot');
+      if (dot) {
+        var angle = Math.PI * (1 - rate / 100);
+        dot.setAttribute('cx', (100 + r * Math.cos(angle)).toFixed(1));
+        dot.setAttribute('cy', (100 + r * Math.sin(angle)).toFixed(1));
+      }
+    })();
+
+    // 数据分析 Tab 切换
+    function switchAnalysisTab(tab) {
+      document.querySelectorAll('.analysis-tab').forEach(function(el) {
+        el.classList.toggle('active', el.dataset.tab === tab);
+      });
+      document.querySelectorAll('.analysis-panel').forEach(function(el) {
+        el.classList.toggle('active', el.id === 'panel-' + tab);
+      });
+    }
+
+    // 登录成功提示
+    (function init() {
+      if (localStorage.getItem('wisdomParkLoginSuccess') === '1') {
+        localStorage.removeItem('wisdomParkLoginSuccess');
+        showToast('登录成功');
+      }
+    })();
+  </script>
+
+  <!-- 数据分析异形图标共享渐变 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="ig-yellow" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#FFE58F"/>
+        <stop offset="1" stop-color="#FFC53D"/>
+      </linearGradient>
+      <linearGradient id="ig-blue" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#91D5FF"/>
+        <stop offset="1" stop-color="#4096FF"/>
+      </linearGradient>
+      <linearGradient id="ig-green" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#87E8DE"/>
+        <stop offset="1" stop-color="#36CFC9"/>
+      </linearGradient>
+      <linearGradient id="ig-cyan" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#5CDBD3"/>
+        <stop offset="1" stop-color="#13A8A8"/>
+      </linearGradient>
+      <linearGradient id="ig-orange" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#FFD591"/>
+        <stop offset="1" stop-color="#FA8C16"/>
+      </linearGradient>
+      <linearGradient id="ig-red" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#FF9C9C"/>
+        <stop offset="1" stop-color="#FF4D4F"/>
+      </linearGradient>
+      <linearGradient id="ig-purple" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#D3ADF7"/>
+        <stop offset="1" stop-color="#9254DE"/>
+      </linearGradient>
+    </defs>
+  </svg>
+</body>
+</html>

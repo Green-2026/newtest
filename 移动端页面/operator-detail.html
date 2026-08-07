@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>运营商详情 - 智慧微园区</title>
+  <style>
+    body { padding: calc(56px + var(--safe-top)) 0 calc(100px + var(--safe-bottom)); }
+    .content { padding: 16px var(--edge-x); }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="nav-title">运营商详情</div>
+    </div>
+
+
+    <div class="content">
+      <!-- Hero -->
+      <div class="dc-hero">
+        <div class="dc-hero-row">
+          <div class="dc-hero-left">
+            <div class="dc-hero-name" id="heroName">--</div>
+            <div class="dc-hero-meta" id="heroMeta">--</div>
+          </div>
+          <span class="dc-hero-status" id="heroStatus">--</span>
+        </div>
+      </div>
+
+      <!-- 基本信息 -->
+      <div class="dc-section">
+        <div class="dc-section-head">
+          <div class="dc-section-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+          <div class="dc-section-title">基本信息</div>
+        </div>
+        <div class="dc-grid">
+          <div class="dc-field"><span class="dc-label">登录账号</span><span class="dc-value" id="vLoginAccount">--</span></div>
+          <div class="dc-field"><span class="dc-label">联系人</span><span class="dc-value" id="vContact">--</span></div>
+          <div class="dc-field"><span class="dc-label">手机号</span><span class="dc-value" id="vPhone">--</span></div>
+          <div class="dc-field"><span class="dc-label">邮箱</span><span class="dc-value" id="vEmail">--</span></div>
+          <div class="dc-field full"><span class="dc-label">省市区</span><span class="dc-value" id="vRegion">--</span></div>
+          <div class="dc-field full"><span class="dc-label">详细地址</span><span class="dc-value" id="vAddress">--</span></div>
+          <div class="dc-field"><span class="dc-label">创建时间</span><span class="dc-value" id="vCreateTime">--</span></div>
+          <div class="dc-field"><span class="dc-label">更新时间</span><span class="dc-value" id="vUpdateTime">--</span></div>
+          <div class="dc-field full"><span class="dc-label">备注</span><span class="dc-value" id="vRemark">--</span></div>
+        </div>
+      </div>
+
+      <!-- 系统授权 -->
+      <div class="dc-section" id="authSection" style="display:none;">
+        <div class="dc-section-head">
+          <div class="dc-section-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <div class="dc-section-title">系统授权</div>
+        </div>
+        <div class="dc-grid" id="authGrid"></div>
+      </div>
+
+      <!-- 资源配置 -->
+      <div class="dc-section" id="resSection" style="display:none;">
+        <div class="dc-section-head">
+          <div class="dc-section-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4V4zm2 2v12h12V6H6z"/><path d="M9 9h6v6H9z"/></svg></div>
+          <div class="dc-section-title">资源配置</div>
+        </div>
+        <div class="dc-tags" id="resTags"></div>
+      </div>
+    </div>
+
+    <!-- 底部操作栏 -->
+    <div class="dc-actions">
+      <button class="dc-act edit" onclick="goEdit()">
+        <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>编辑
+      </button>
+      <button class="dc-act toggle-on" id="actToggle" onclick="toggleStatus()"><svg viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>停用</button>
+      <button class="dc-act delete" onclick="confirmDelete()">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>删除
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="confirmModal">
+    <div class="modal-body">
+      <div class="modal-title" id="modalTitle">确认</div>
+      <div class="modal-msg" id="modalMsg">--</div>
+      <div class="modal-btns">
+        <button class="modal-cancel" onclick="closeModal()">取消</button>
+        <button class="modal-ok" id="modalOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var LS_DATA_KEY = 'operatorMockData';
+    var DATA_VERSION = 'v3';
+    function initMockData() {
+      if (localStorage.getItem(LS_DATA_KEY) && localStorage.getItem('operatorDataVersion') === DATA_VERSION) return;
+      localStorage.setItem('operatorDataVersion', DATA_VERSION);
+      var names = [
+        '湘江新区城市发展运营商', '麓谷高新产业运营商', '梅溪湖科创服务运营商', '岳麓山大学科技园运营商',
+        '长沙智能制造基地运营商', '星沙经开区运营商', '浏阳现代工业园运营商', '宁乡新能源产业运营商',
+        '望城临港物流运营商', '天心文化产业园运营商', '芙蓉中央商务区运营商', '开福金融港运营商',
+        '雨花电商物流园运营商', '洋湖生态城运营商', '大王山旅游度假区运营商', '滨江总部基地运营商',
+        '马栏山视频文创园运营商', '隆平生物种业园运营商', '含浦教育科技园运营商', '尖山湖数字港运营商',
+        '月亮岛文创小镇运营商', '高铁会展新城运营商', '会展北辰运营商', '滨水新城运营商', '湘江智谷运营商'
+      ];
+      var contacts = ['张明','李静','王伟','陈晓','刘洋','赵磊','孙琳','周强','吴婷','郑浩','冯雪','蒋勇','韩梅','沈俊','杨帆'];
+      var regions = ['湖南 / 长沙市 / 岳麓区','湖南 / 长沙市 / 芙蓉区','湖南 / 长沙市 / 雨花区','天津 / 天津市 / 东城区','湖南 / 株洲市 / 天元区'];
+      var list = [];
+      for (var i = 1; i <= 25; i++) {
+        var regCount = Math.floor(Math.random() * 120);
+        var totalCount = 150;
+        list.push({
+          id: 'OP' + String(i).padStart(4, '0'),
+          name: names[i - 1],
+          loginAccount: 'op' + String(i).padStart(3, '0'),
+          contact: contacts[(i - 1) % contacts.length],
+          phone: '138' + String(10000000 + i * 12345).slice(1, 9),
+          email: 'operator' + i + '@kccyj.cn',
+          region: regions[(i - 1) % regions.length],
+          address: '湖南省长沙市岳麓区麓谷大道' + (i * 10) + '号',
+          remark: '',
+          registeredCount: regCount,
+          registrationRate: Math.floor(regCount / totalCount * 100) + '%',
+          employeeCount: totalCount,
+          status: i % 5 === 0 ? 'disabled' : 'enabled',
+          auth: { operatorLimit: 'unlimited', tenantType: 'unlimited', tenantLimit: 'unlimited', authDuration: 'unlimited', appLimit: 'unlimited' },
+          resources: { park: true, investment: true, property: i % 3 !== 0 },
+          createTime: '2024-' + String(i % 12 + 1).padStart(2, '0') + '-' + String(i % 28 + 1).padStart(2, '0') + ' ' + String(i % 24).padStart(2, '0') + ':' + String(i % 60).padStart(2, '0') + ':' + String((i * 7) % 60).padStart(2, '0'),
+          updateTime: '2024-0' + (i % 9 + 1) + '-' + (i % 28 + 1) + ' 10:00'
+        });
+      }
+      localStorage.setItem(LS_DATA_KEY, JSON.stringify(list));
+    }
+    function getData() { return JSON.parse(localStorage.getItem(LS_DATA_KEY) || '[]'); }
+    function saveData(list) { localStorage.setItem(LS_DATA_KEY, JSON.stringify(list)); }
+    function getParam(name) {
+      var search = window.location.search;
+      if (!search) return '';
+      var reg = new RegExp('[?&]' + name + '=([^&#]*)');
+      var match = reg.exec(search);
+      return match ? decodeURIComponent(match[1]) : '';
+    }
+    function showToast(msg) { var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},2000); }
+    function goEdit() { window.location.href = 'operator-form.html?id=' + currentId; }
+
+    var currentId = getParam('id');
+    var currentItem = null;
+
+    var authLabels = {
+      operatorLimit: '运营商个数限制',
+      tenantType: '租户类型',
+      tenantLimit: '租户个数限制',
+      authDuration: '授权时长',
+      appLimit: '应用个数'
+    };
+
+    function render() {
+      var list = getData();
+      currentItem = list.find(function(item){ return item.id === currentId; });
+      if (!currentItem) { showToast('运营商不存在'); setTimeout(function(){history.back();},1500); return; }
+
+      // Hero
+      document.getElementById('heroName').textContent = currentItem.name || '--';
+      document.getElementById('heroMeta').textContent = (currentItem.id || '') + ' \u00b7 ' + (currentItem.loginAccount || '');
+
+      var statusEl = document.getElementById('heroStatus');
+      var toggleBtn = document.getElementById('actToggle');
+      if (!currentItem.status) {
+        statusEl.className = 'dc-hero-status unknown'; statusEl.textContent = '--';
+        toggleBtn.style.display = 'none';
+      } else if (currentItem.status === 'enabled') {
+        statusEl.className = 'dc-hero-status enabled'; statusEl.textContent = '启用';
+        toggleBtn.textContent = '停用'; toggleBtn.className = 'dc-act toggle-on';
+        toggleBtn.style.display = '';
+      } else {
+        statusEl.className = 'dc-hero-status disabled'; statusEl.textContent = '禁用';
+        toggleBtn.textContent = '启用'; toggleBtn.className = 'dc-act toggle-off';
+        toggleBtn.style.display = '';
+      }
+
+      // 基本信息
+      document.getElementById('vLoginAccount').textContent = currentItem.loginAccount || '--';
+      document.getElementById('vContact').textContent = currentItem.contact || '--';
+      document.getElementById('vPhone').textContent = currentItem.phone || '--';
+      document.getElementById('vEmail').textContent = currentItem.email || '--';
+      document.getElementById('vRegion').textContent = currentItem.region || '--';
+      document.getElementById('vAddress').textContent = currentItem.address || '--';
+      document.getElementById('vCreateTime').textContent = currentItem.createTime || currentItem.updateTime || '--';
+      document.getElementById('vUpdateTime').textContent = currentItem.updateTime || '--';
+      var remarkEl = document.getElementById('vRemark');
+      if (currentItem.remark) { remarkEl.textContent = currentItem.remark; remarkEl.className = 'dc-value'; }
+      else { remarkEl.textContent = '-'; remarkEl.className = 'dc-value muted'; }
+
+      // 系统授权
+      renderAuth();
+
+      // 资源配置
+      renderRes();
+    }
+
+    function renderAuth() {
+      var auth = currentItem.auth || {};
+      var hasAny = false;
+      var html = '';
+      for (var k in authLabels) {
+        var raw = auth[k];
+        if (raw === undefined || raw === null) continue;
+        hasAny = true;
+        var text = raw === 'unlimited' ? '不限制' : (raw === 'limit' ? '限制' : raw);
+        html += '<div class="dc-field"><span class="dc-label">' + authLabels[k] + '</span><span class="dc-value">' + text + '</span></div>';
+      }
+      if (hasAny) {
+        document.getElementById('authGrid').innerHTML = html;
+        document.getElementById('authSection').style.display = '';
+      }
+    }
+
+    function renderRes() {
+      var res = currentItem.resources || {};
+      var arr = [];
+      if (res.park) arr.push({ name: '园区管理', on: true });
+      if (res.investment) arr.push({ name: '招商', on: true });
+      if (res.property) arr.push({ name: '物业', on: true });
+      if (arr.length === 0) return;
+      var html = arr.map(function(r){
+        return '<span class="dc-tag"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>' + r.name + '</span>';
+      }).join('');
+      document.getElementById('resTags').innerHTML = html;
+      document.getElementById('resSection').style.display = '';
+    }
+
+    function toggleStatus() {
+      var newStatus = currentItem.status === 'enabled' ? 'disabled' : 'enabled';
+      var actionName = newStatus === 'enabled' ? '启用' : '停用';
+      openModal('确认' + actionName, '确定' + actionName + '该运营商账号？', function(){
+        var list = getData();
+        var idx = list.findIndex(function(item){ return item.id === currentId; });
+        if (idx > -1) { list[idx].status = newStatus; saveData(list); currentItem.status = newStatus; }
+        closeModal(); render(); showToast(actionName + '成功');
+      });
+    }
+    function confirmDelete() {
+      openModal('确认删除', '确定删除该运营商？删除后不可恢复。', function(){
+        var list = getData().filter(function(item){ return item.id !== currentId; });
+        saveData(list); closeModal();
+        window.location.href = 'operator-list.html?result=' + encodeURIComponent('删除成功');
+      });
+    }
+
+    function openModal(title, msg, onOk) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMsg').textContent = msg;
+      document.getElementById('modalOk').onclick = onOk;
+      document.getElementById('confirmModal').classList.add('show');
+    }
+    function closeModal() { document.getElementById('confirmModal').classList.remove('show'); }
+
+    (function init(){ initMockData(); render(); })();
+  </script>
+
+  <!-- ============ 底部 TabBar ============ -->
+  <div class="tab-bar">
+    <div class="tab-item" onclick="goTo('home.html')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="tab-item" onclick="goTo('profile.html')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+
+  <script>
+    function goTo(url){ window.location.href=url; }
+  </script>
+</body>
+</html>

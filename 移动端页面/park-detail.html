@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="智慧微园区">
+  <link rel="stylesheet" href="common.css">
+  <title>租户信息详情 - 智慧微园区</title>
+  <style>
+    body { padding: calc(56px + var(--safe-top)) 0 calc(90px + var(--safe-bottom)); }
+    .content { padding: 16px var(--edge-x); }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="nav-bar">
+      <div class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div>
+      <div class="nav-title">租户信息详情</div>
+    </div>
+
+
+    <div class="content">
+      <!-- Hero -->
+      <div class="dc-hero">
+        <div class="dc-hero-row">
+          <div class="dc-hero-left">
+            <div class="dc-hero-name" id="heroName">--</div>
+            <div class="dc-hero-meta" id="heroMeta">--</div>
+          </div>
+          <span class="dc-hero-status" id="heroStatus">--</span>
+        </div>
+      </div>
+
+      <!-- 基本信息 -->
+      <div class="dc-section">
+        <div class="dc-section-head">
+          <div class="dc-section-icon"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4 8 4v14M8 21v-9a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v9"/></svg></div>
+          <div class="dc-section-title">基本信息</div>
+        </div>
+        <div class="dc-grid">
+          <div class="dc-field"><span class="dc-label">租户类型</span><span class="dc-value" id="vType">--</span></div>
+          <div class="dc-field"><span class="dc-label">联系人姓名</span><span class="dc-value" id="vContactName">--</span></div>
+          <div class="dc-field"><span class="dc-label">联系人手机号</span><span class="dc-value" id="vPhone">--</span></div>
+          <div class="dc-field"><span class="dc-label">登录账号</span><span class="dc-value" id="vLoginAccount">--</span></div>
+          <div class="dc-field"><span class="dc-label">邮箱</span><span class="dc-value" id="vEmail">--</span></div>
+          <div class="dc-field"><span class="dc-label">省市区</span><span class="dc-value" id="vRegion">--</span></div>
+          <div class="dc-field full"><span class="dc-label">详细地址</span><span class="dc-value" id="vAddress">--</span></div>
+          <div class="dc-field"><span class="dc-label">经度</span><span class="dc-value" id="vLongitude">--</span></div>
+          <div class="dc-field"><span class="dc-label">纬度</span><span class="dc-value" id="vLatitude">--</span></div>
+          <div class="dc-field"><span class="dc-label">租户状态</span><span class="dc-value" id="vTenantState">--</span></div>
+          <div class="dc-field"><span class="dc-label">创建时间</span><span class="dc-value" id="vCreateTime">--</span></div>
+        </div>
+      </div>
+
+      <!-- 地址地图 -->
+      <div class="dc-address">
+        <div class="dc-section-head" style="padding-bottom:0;">
+          <div class="dc-section-icon"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg></div>
+          <div class="dc-section-title">租户位置</div>
+        </div>
+        <div class="dc-address-body">
+          <div class="dc-address-text" id="vFullAddress">--</div>
+          <div class="dc-map">
+            <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+            <span>地图加载区域（演示）</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 系统授权 -->
+      <div class="dc-section">
+        <div class="dc-section-head">
+          <div class="dc-section-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+          <div class="dc-section-title">系统授权</div>
+        </div>
+        <div class="dc-grid">
+          <div class="dc-field"><span class="dc-label">系统授权时长</span><span class="dc-value" id="vAuthDuration">--</span></div>
+          <div class="dc-field"><span class="dc-label">自定义应用个数</span><span class="dc-value" id="vAuthAppCount">--</span></div>
+        </div>
+      </div>
+
+      <!-- 租户资源初始化 -->
+      <div class="dc-section">
+        <div class="dc-section-head">
+          <div class="dc-section-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="dc-section-title">租户资源初始化</div>
+        </div>
+        <div class="dc-tags" id="vResources">--</div>
+      </div>
+    </div>
+
+    <!-- 底部操作栏 -->
+    <div class="dc-actions">
+      <button class="dc-act edit" onclick="goEdit()">
+        <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>编辑
+      </button>
+      <button class="dc-act toggle-on" id="actTenant" onclick="toggleTenant()">停用租户</button>
+      <button class="dc-act delete" onclick="confirmDelete()">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>删除
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="confirmModal">
+    <div class="modal-body"><div class="modal-title" id="modalTitle">确认</div><div class="modal-msg" id="modalMsg">--</div><div class="modal-btns"><button class="modal-cancel" onclick="closeModal()">取消</button><button class="modal-ok" id="modalOk">确定</button></div></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var LS_DATA_KEY='parkMockData';
+    function initMockData(){
+      if(localStorage.getItem(LS_DATA_KEY)) return;
+      var list=[];
+      for(var i=1;i<=25;i++){
+        list.push({
+          id:'PK'+String(i).padStart(4,'0'),
+          parkName:'园区'+i,
+          loginAccount:'park'+String(i).padStart(3,'0'),
+          contactName:'联系人'+i,
+          phone:'138'+String(10000000+i*12345).slice(1,9),
+          email:'park'+i+'@kccyj.cn',
+          provinceCityDistrict:'湖南 / 长沙市 / 岳麓区',
+          address:'湖南省长沙市岳麓区麓谷大道'+(i*9)+'号',
+          longitude:(112.8+i*0.01).toFixed(6),
+          latitude:(28.2+i*0.01).toFixed(6),
+          tenantState: i%3===0?'trial':'formal',
+          status: i%5===0?'disabled':'enabled',
+          authDuration: (i%2===0)?'unlimited':'1year',
+          authAppCount: (i%2===0)?'unlimited':'10',
+          resources: i%2===0?['park','basic','operation','access','device','investment','property']:['park','basic','operation'],
+          createTime:'2024-0'+((i%9)+1)+'-'+((i%28)+1)+' 10:00'
+        });
+      }
+      localStorage.setItem(LS_DATA_KEY, JSON.stringify(list));
+    }
+    function getData(){ return JSON.parse(localStorage.getItem(LS_DATA_KEY)||'[]'); }
+    function saveData(list){ localStorage.setItem(LS_DATA_KEY, JSON.stringify(list)); }
+    function getParam(name){ var search=window.location.search; if(!search) return ''; var reg=new RegExp('[?&]'+name+'=([^&#]*)'); var match=reg.exec(search); return match?decodeURIComponent(match[1]):''; }
+    function showToast(msg){ var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},2000); }
+    function goEdit(){ window.location.href='park-form.html?id='+currentId; }
+    var currentId=getParam('id'), currentItem=null;
+
+    var resourceTreeData = [
+      { id: 'park', label: '园区管理', children: [
+        { id: 'basic', label: '基础信息', children: [
+          { id: 'park-info', label: '园区信息', children: [{ id: 'park-info-list', label: '列表' }, { id: 'park-info-edit', label: '编辑' }] },
+          { id: 'permission', label: '权限管理' }, { id: 'enterprise', label: '企业管理' }, { id: 'personnel', label: '人员管理' }
+        ]},
+        { id: 'operation', label: '运营管理' }, { id: 'access', label: '出入管理' }, { id: 'device', label: '设备管理' }
+      ]},
+      { id: 'investment', label: '招商' }, { id: 'property', label: '物业' }
+    ];
+
+    function getLabelById(id){ return labelMap[id]||id; }
+    var labelMap={};
+    function buildLabelMap(nodes){ nodes.forEach(function(n){ labelMap[n.id]=n.label; if(n.children) buildLabelMap(n.children); }); }
+    buildLabelMap(resourceTreeData);
+
+    function formatAuth(val,name){
+      var map={
+        'authDuration': {'unlimited':'不限制','1year':'1年','2year':'2年','3year':'3年'},
+        'authAppCount': {'unlimited':'不限制','1':'1个','5':'5个','10':'10个'}
+      };
+      if(map[name]&&map[name][val]) return map[name][val];
+      if(val==='custom') return '自定义';
+      return val||'--';
+    }
+
+    function render(){
+      var list=getData();
+      currentItem=list.find(function(item){return item.id===currentId;});
+      if(!currentItem){ showToast('租户不存在'); setTimeout(function(){history.back();},1500); return; }
+
+      document.getElementById('heroName').textContent=currentItem.parkName||'--';
+      document.getElementById('heroMeta').textContent=currentItem.loginAccount||currentItem.parkCode||currentItem.id||'--';
+
+      var statusEl=document.getElementById('heroStatus');
+      if(currentItem.status==='enabled'){ statusEl.className='dc-hero-status enabled'; statusEl.textContent='启用'; }
+      else if(currentItem.status==='disabled'){ statusEl.className='dc-hero-status disabled'; statusEl.textContent='禁用'; }
+      else { statusEl.className='dc-hero-status unknown'; statusEl.textContent='--'; }
+
+      document.getElementById('vType').textContent=currentItem.parkType||'--';
+      document.getElementById('vContactName').textContent=currentItem.contactName||currentItem.contact||'--';
+      document.getElementById('vPhone').textContent=currentItem.phone||'--';
+      document.getElementById('vLoginAccount').textContent=currentItem.loginAccount||'--';
+      document.getElementById('vEmail').textContent=currentItem.email||'--';
+      document.getElementById('vRegion').textContent=currentItem.provinceCityDistrict||'--';
+      document.getElementById('vAddress').textContent=currentItem.address||'--';
+      document.getElementById('vLongitude').textContent=currentItem.longitude||'--';
+      document.getElementById('vLatitude').textContent=currentItem.latitude||'--';
+      var stateMap={'formal':'正式','trial':'试用'};
+      document.getElementById('vTenantState').textContent=stateMap[currentItem.tenantState]||'--';
+      document.getElementById('vCreateTime').textContent=currentItem.createTime||'--';
+
+      document.getElementById('vFullAddress').textContent=(currentItem.provinceCityDistrict||'')+(currentItem.address||'')||'--';
+      document.getElementById('vAuthDuration').textContent=formatAuth(currentItem.authDuration,'authDuration');
+      document.getElementById('vAuthAppCount').textContent=formatAuth(currentItem.authAppCount,'authAppCount');
+
+      var resEl=document.getElementById('vResources');
+      var resources=currentItem.resources||[];
+      if(resources.length===0){ resEl.innerHTML='<span class="dc-tag">--</span>'; }
+      else {
+        var html='';
+        resources.forEach(function(id){ html+='<span class="dc-tag">'+escapeHtml(getLabelById(id))+'</span>'; });
+        resEl.innerHTML=html;
+      }
+
+      var tenantEl=document.getElementById('vTenantState');
+      var tenantBtn=document.getElementById('actTenant');
+      if(currentItem.tenantStatus==='normal' || currentItem.tenantState==='formal'){
+        tenantBtn.textContent='停用租户'; tenantBtn.className='dc-act toggle-on';
+      } else {
+        tenantBtn.textContent='启用租户'; tenantBtn.className='dc-act toggle-off';
+      }
+    }
+
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g,function(m){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m];}); }
+
+    function toggleTenant(){
+      var newStatus=(currentItem.tenantStatus==='normal'||currentItem.tenantState==='formal')?'stop':'normal';
+      var newState=newStatus==='normal'?'formal':'trial';
+      var actionName=newStatus==='normal'?'启用租户':'停用租户';
+      openModal('确认'+actionName,'确定'+actionName+'？',function(){
+        var list=getData(); var idx=list.findIndex(function(item){return item.id===currentId;});
+        if(idx>-1){ list[idx].tenantStatus=newStatus; list[idx].tenantState=newState; saveData(list); }
+        closeModal(); render(); showToast(actionName+'成功');
+      });
+    }
+    function confirmDelete(){
+      openModal('确认删除','确定删除该租户？删除后不可恢复。',function(){
+        var list=getData().filter(function(item){return item.id!==currentId;});
+        saveData(list); closeModal();
+        window.location.href='park-list.html?result='+encodeURIComponent('删除成功');
+      });
+    }
+    function openModal(title,msg,onOk){ document.getElementById('modalTitle').textContent=title; document.getElementById('modalMsg').textContent=msg; document.getElementById('modalOk').onclick=onOk; document.getElementById('confirmModal').classList.add('show'); }
+    function closeModal(){ document.getElementById('confirmModal').classList.remove('show'); }
+    (function init(){ initMockData(); render(); })();
+  </script>
+
+  <!-- 底部 TabBar -->
+  <div class="tab-bar">
+    <div class="tab-item" onclick="goTo('home.html')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="tab-item" onclick="goTo('profile.html')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+
+  <script>
+    function goTo(url){ window.location.href=url; }
+  </script>
+</body>
+</html>
